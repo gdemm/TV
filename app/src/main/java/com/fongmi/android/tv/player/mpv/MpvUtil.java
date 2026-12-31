@@ -53,6 +53,9 @@ public final class MpvUtil {
 
     public static boolean isAvailable() {
         try {
+            // Bundled AAR has no setLibraryLoader hook: load the
+            // downloaded mpv runtime module before probing native lib.
+            if (RuntimeModule.MPV.isInstalled()) loadRuntime();
             boolean available = MpvPlayer.isAvailable();
             if (available) runtimeError = null;
             return available;
