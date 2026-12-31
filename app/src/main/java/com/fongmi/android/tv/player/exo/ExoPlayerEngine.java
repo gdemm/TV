@@ -249,18 +249,23 @@ public class ExoPlayerEngine implements PlayerEngine, AnalyticsListener {
 
     @Override
     public List<DecoderMode> getAvailableDecoderModes(@C.TrackType int trackType) {
-        return session.decoderManager().getAvailableDecoderModes(App.get(), trackType);
+        return session.decoderManager().getAvailableDecoderModes(App.get(), trackType)
+                .stream().map(androidx.media3.exoplayer.DecoderMode::toCommonDecoderMode)
+                .toList();
     }
 
     @Override
     @Nullable
     public DecoderMode getDecoderMode(@C.TrackType int trackType) {
-        return session.decoderManager().getDecoderMode(trackType);
+        androidx.media3.exoplayer.DecoderMode mode =
+                session.decoderManager().getDecoderMode(trackType);
+        return mode == null ? null : mode.toCommonDecoderMode();
     }
 
     @Override
     public void setDecoderMode(@C.TrackType int trackType, DecoderMode mode) {
-        session.decoderManager().setDecoderMode(trackType, mode);
+        session.decoderManager().setDecoderMode(trackType,
+                androidx.media3.exoplayer.DecoderMode.fromCommonDecoderMode(mode));
     }
 
     @Override
@@ -280,7 +285,8 @@ public class ExoPlayerEngine implements PlayerEngine, AnalyticsListener {
 
     @Override
     public boolean canRetryAfterDecoderChange(@Nullable PlaybackException error, @C.TrackType int trackType, DecoderMode mode) {
-        return session.decoderManager().canRetryWithDecoderMode(error, trackType, mode);
+        return session.decoderManager().canRetryWithDecoderMode(error, trackType,
+                androidx.media3.exoplayer.DecoderMode.fromCommonDecoderMode(mode));
     }
 
     @Override
@@ -434,9 +440,9 @@ public class ExoPlayerEngine implements PlayerEngine, AnalyticsListener {
         return session.libassSubtitleController().getSubtitleContent(selection, session.subtitleTranscriptSession());
     }
 
-    @Override
     private SubtitleOffsets subtitleOffsets = SubtitleOffsets.ZERO;
 
+    @Override
     public SubtitleOffsets getSubtitleOffsets() {
         return subtitleOffsets;
     }
