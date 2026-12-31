@@ -68,50 +68,32 @@ jobs:
             echo "storePassword=$STORE_PASSWORD"
           } > local.properties
 
-      # FongMi/TV does not version the media3/mpv AARs (lib-*.aar is gitignored),
-      # so a clean clone cannot compile. Fetch the pinned set committed by the
-      # lizi94/watch-tv fork and verify each file's git blob SHA.
-      - name: Fetch media3/mpv AARs (pinned)
+      # FongMi/TV does not version the native player AARs (lib-*.aar is
+      # gitignored), so a clean clone cannot compile. Public media3 comes
+      # from Maven plus shim sources in app/src/main/java/androidx; only
+      # the native mpv/danmaku/ffmpeg AARs are fetched from
+      # ctowl2018/NewTV2 at a pinned commit, SHA256-verified
+      # (same set zzq12345/TV builds with).
+      - name: Fetch native player AARs (pinned)
         run: |
-          BASE="https://raw.githubusercontent.com/lizi94/watch-tv/0eeac6efd77b80f5045598aa13f2176090a78139/app/libs"
-          while read -r name sha; do
-            curl -fsSL "$BASE/$name" -o "app/libs/$name"
-            actual=$(python3 -c "import hashlib,sys; d=open('app/libs/$name','rb').read(); print(hashlib.sha1(b'blob '+str(len(d)).encode()+b'\0'+d).hexdigest())")
-            if [ "$actual" != "$sha" ]; then
-              echo "::error::$name blob sha mismatch: $actual != $sha"
-              exit 1
-            fi
-            echo "ok $name"
-          done <<'EOF'
-          lib-common-release.aar b243356632d215b584844f833968ba15af3874f4
-          lib-container-release.aar 6d94ebae1f741a5eac51e73ab945b5a3817531d3
-          lib-database-release.aar 9d740444dca6993df064dfbe95af0c83b1bcb086
-          lib-datasource-okhttp-release.aar 1fc40d4e06d21bedcfef78dd5a2b53b69d966699
-          lib-datasource-release.aar 5df5fea419deb81d4bbd723a4229f0fe17287978
-          lib-datasource-rtmp-release.aar 01ba387dbcea6dbac950dbe3075823e424196b8d
-          lib-decoder-ffmpeg-release.aar 9e547cbb9156dc73d4abd984982a55b9d02ad012
-          lib-decoder-mpegh-release.aar 7bc99fa8470000987167cc89880f93c58660225b
-          lib-decoder-release.aar 0a3182b3c54ed19db78628510f1960b624b4779f
-          lib-effect-release.aar e6bd9934e3a9fd889eeab838a39da4f6cc2b03b3
-          lib-exoplayer-dash-release.aar 8dfbdd7969a27ef4f78d4da271da98e80dcf821c
-          lib-exoplayer-hls-release.aar d4adfadd50d1262820e9deee590788929e45e380
-          lib-exoplayer-release.aar bd0280c3594d1ed4959615f9c1afc82bc210302e
-          lib-exoplayer-rtsp-release.aar 49071f4bd9aed995737121533fa54803afcda32e
-          lib-exoplayer-smoothstreaming-release.aar 6a89a19fda4be12262e5446cffcee0ac1d0f498a
-          lib-extractor-release.aar f5fb4e3d16d930d29e74e69a06e19f93c4cfe7f7
-          lib-mpvplayer-release.aar 5747b13b68203afd59d9e8a5556d55f68a1a15b0
-          lib-session-release.aar cb9c89edd4f5335d4006dc7253585afaf77fb26a
-          lib-ui-danmaku-release.aar df25479eda97661c3ba755ea85e9ee747e54c7d0
-          lib-ui-release.aar 6e329b713ef777d3ed1ffd43f264ea56fecc4120
-          EOF
+          base="https://raw.githubusercontent.com/ctowl2018/NewTV2/04c49f10fd0c5e2e486c3d844a619b082c4b4d01/app/libs"
+          for f in hiddenapibypass.aar lib-decoder-ffmpeg-release.aar lib-decoder-mpegh-release.aar lib-datasource-rtmp-release.aar lib-mpvplayer-release.aar lib-ui-danmaku-release.aar; do
+            curl -fsSL --retry 5 --retry-delay 10 -o "app/libs/$f" "$base/$f"
+          done
+          printf '%s\n' \
+            'e3161dd21c97a4540b1698a33f7062aeaa1450008e1e2176070e5380f7a6324c  app/libs/hiddenapibypass.aar' \
+            '95e21f3601f9be2e56c5930e64f3ef6b197f194ac643072b40ad754a27656993  app/libs/lib-decoder-ffmpeg-release.aar' \
+            '70d1186835a79c842320ef538d80e01a7269a372995a3470405074c96251b449  app/libs/lib-decoder-mpegh-release.aar' \
+            '128fff24bfc58012424ea89c605e1a592bf2e69c9c8e7dba041a6ce9f5c12768  app/libs/lib-datasource-rtmp-release.aar' \
+            'e8d5dd64efd96856d912d405125f16e1407e80d965210be3ab982b4e8cc69740  app/libs/lib-mpvplayer-release.aar' \
+            '6587e5504ab18d987a1f3dadbbd937cf9cb3e744b3182ee5558adc12f2eda35a  app/libs/lib-ui-danmaku-release.aar' \
+            | sha256sum -c -
           ls -lh app/libs/
 
       - name: Build mobile release (arm64, R8)
         run: |
           chmod +x gradlew
-          # The pinned AARs predate the unified libffmpeg.so layout, so the
-          # native-layout verification task cannot pass with them.
-          ./gradlew :app:assembleMobileRelease -x verifyMobileReleaseMpvNative --console=plain
+          ./gradlew :app:assembleMobileRelease --console=plain
 
       - name: Verify APK
         run: |
