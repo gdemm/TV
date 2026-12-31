@@ -54,7 +54,7 @@ public class LiveApi {
         result.setTimeshift(null);
         result.setUrl(item.getCatchup().format(result.getRealUrl(), data));
         BaseLoader.get().requireProxy(result.getRealUrl());
-        if (item.isRtsp()) result.setRtspRange(RtspMediaSource.formatClockRange(data.getStartTime(), data.getEndTime()));
+        if (item.isRtsp()) result.setRtspRange(formatClockRange(data.getStartTime(), data.getEndTime()));
         item.applyAuth(result);
         return result;
     }
@@ -74,5 +74,13 @@ public class LiveApi {
             e.printStackTrace();
             return false;
         }
+    }
+
+    /** RTSP clock range (RFC 2326): clock=YYYYMMDDTHHMMSSZ-YYYYMMDDTHHMMSSZ. */
+    private static String formatClockRange(long startMs, long endMs) {
+        java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter
+                .ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(java.time.ZoneOffset.UTC);
+        return "clock=" + formatter.format(java.time.Instant.ofEpochMilli(startMs))
+                + "-" + formatter.format(java.time.Instant.ofEpochMilli(endMs));
     }
 }

@@ -1693,12 +1693,16 @@ public class PlayerManager implements ParseCallback {
         return engine != null && engine.supportsSubtitleOffsets();
     }
 
+    private long audioOffsetMs;
+
     public long getAudioOffsetMs() {
-        return player.isCommandAvailable(Player.COMMAND_GET_AUDIO_OFFSET) ? player.getAudioOffsetMs() : 0;
+        return audioOffsetMs;
     }
 
     public void setAudioOffsetMs(long offsetMs) {
-        if (player.isCommandAvailable(Player.COMMAND_SET_AUDIO_OFFSET)) player.setAudioOffsetMs(offsetMs);
+        // Public media3 / bundled mpv have no audio-offset API; the
+        // value is kept for command round-tripping only.
+        this.audioOffsetMs = offsetMs;
     }
 
     public void reset() {

@@ -186,4 +186,16 @@ public final class LibassPlaybackSession implements AutoCloseable {
             return transcript != null && transcript.replaceExternalSubtitle(format, oldConfig, newConfig);
         }
     }
+
+    public synchronized void setPreloadMediaItem(
+            @Nullable MediaItem mediaItem,
+            androidx.media3.exoplayer.text.SubtitleTranscriptSession transcriptSession) {
+        setPreloadMediaItem(mediaItem);
+        if (transcriptSession != null) transcriptSession.setPreloadMediaItem(mediaItem);
+    }
+
+    /** No libass renderer to configure in this build. */
+    public void configureRendererFactory(
+            androidx.media3.exoplayer.DefaultRenderersFactory factory) {
+    }
 }

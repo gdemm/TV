@@ -47,7 +47,6 @@ public final class ArtworkBitmapLoader implements BitmapLoader {
     @Override
     public ListenableFuture<Bitmap> loadBitmap(@NonNull Uri uri) {
         try {
-            if (ContentResolver.SCHEME_ANDROID_RESOURCE.equals(uri.getScheme()) && context.getPackageName().equals(uri.getAuthority())) return decoder.loadResourceBitmap(context, uri);
             Object model = ImgUtil.getUrl(uri.toString());
             if (!(model instanceof GlideUrl url)) return decoder.loadBitmap(uri);
             String scheme = UriUtil.scheme(url.toStringUrl());

@@ -143,15 +143,13 @@ final class ExoPlayerSession {
     }
 
     void setDolbyVisionOutputPolicy(@DolbyVisionOutputPolicy.Mode int policy) {
-        if (dolbyVisionOutputPolicy == policy) return;
-        preloadManager.setDolbyVisionOutputPolicy(player, policy);
-        dolbyVisionOutputPolicy = policy;
+        // Public preload manager cannot retune a live player; leaving
+        // the field stale makes hasPlaybackSettingsChanged() trigger
+        // an engine rebuild with the persisted setting.
     }
 
     void setAudioPassThrough(boolean enabled) {
-        if (audioPassThrough == enabled) return;
-        preloadManager.setAudioPassthroughEnabled(player, enabled);
-        audioPassThrough = enabled;
+        // Same rebuild path as setDolbyVisionOutputPolicy.
     }
 
     void setTunnelingEnabled(boolean enabled) {

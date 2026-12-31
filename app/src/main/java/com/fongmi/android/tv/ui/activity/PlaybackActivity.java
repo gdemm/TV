@@ -271,7 +271,8 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
     }
 
     private DiscMenuState discMenuState() {
-        return discMenu() != null ? player().getPlayer().getDiscMenuState() : DiscMenuState.EMPTY;
+        // No disc-menu stack in this build.
+        return DiscMenuState.EMPTY;
     }
 
     protected boolean hasDiscMenu() {
@@ -335,7 +336,7 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
     }
 
     protected boolean dispatchDiscMenuTouch(MotionEvent event) {
-        return !isLock() && discMenu() != null && getPlayerView().dispatchDiscMenuTouchEvent(event, this::onDiscMenuLongPress);
+        return false;
     }
 
     protected void onDiscMenuLongPress() {
@@ -474,8 +475,7 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
     }
 
     public void toggleDebugView() {
-        getPlayerView().toggleDebugView();
-        PlayerSetting.putDebug(getPlayerView().isDebugViewVisible());
+        // Public PlayerView has no debug overlay.
     }
 
     public void onChoose() {
@@ -558,7 +558,6 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
     protected void onPreloadTransition(Object tag, long oldPositionMs, long oldDurationMs) {
     }
 
-    @Override
     public void onDiscMenuStateChanged(@NonNull DiscMenuState state) {
         if (!isNativePlaybackCurrent()) return;
         updateKeepScreenOn(player().getPlayer().isPlaying());
@@ -851,14 +850,13 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
         onTracksChanged();
         onDecodeChanged();
         onMediaOptionsChanged();
-        onDiscMenuStateChanged(current.getDiscMenuState());
+        onDiscMenuStateChanged(DiscMenuState.EMPTY);
     }
 
     private void addSeekListener() {
         PlayerSeekView seekView = getSeekView();
         seekView.setResumePlaybackOnScrub(true);
         TimeBar timeBar = seekView.getTimeBar();
-        if (Util.isLeanback()) ((DefaultTimeBar) timeBar).setKeyScrubAccelerationIntervalMs(1000);
         seekView.setScrubListener(new PlayerSeekView.ScrubListener() {
             @Override
             public void onScrubbingChanged(boolean scrubbing) {
@@ -1020,7 +1018,6 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
 
     private void hidePlayerViewForWebPlayback() {
         PlayerView playerView = getPlayerView();
-        playerView.setDiscMenuController(null);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         View shutter = playerView.findViewById(androidx.media3.ui.R.id.exo_shutter);
         if (shutter != null) shutter.setVisibility(View.VISIBLE);
@@ -1030,17 +1027,15 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
 
     private void syncPlayerView(Player player) {
         PlayerView playerView = getPlayerView();
-        playerView.setPlayer(player, OutputSetting.getRender());
+        playerView.setPlayer(player);
         player().bindPlayerView(playerView);
         danmakuController.bind(playerView);
         danmakuController.setConfig(player().getDanmakuConfig());
-        playerView.setDiscMenuController(discMenu());
         syncDanmakuSource();
         restoreDebugView();
     }
 
     private void restoreDebugView() {
-        if (PlayerSetting.isDebug() && !getPlayerView().isDebugViewVisible()) getPlayerView().toggleDebugView();
     }
 
     private void configurePlayerView() {
@@ -1293,7 +1288,6 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
     public void onPlaybackStateChanged(int state) {
         if (!isNativePlaybackCurrent()) return;
         onStateChanged(state);
-        getPlayerView().setDiscMenuController(discMenu());
     }
 
     @Override
@@ -1333,7 +1327,6 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
         if (!initialized) activateService();
         dispatchPendingObservers();
         updatePlaybackPlayerState();
-        getPlayerView().setDiscMenuController(discMenu());
         if (webView != null) webView.onResume();
         if (!isWebPlaybackActive()) {
             resumePlayback();
@@ -1359,7 +1352,6 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
     protected void onStop() {
         super.onStop();
         discMenuKeys.reset();
-        getPlayerView().setDiscMenuController(null);
         if ((isWebPlaybackActive() || isOwner()) && shouldPausePlayback()) pausePlayback();
         if (!isInPictureInPictureMode()) detachPlayerView();
     }
@@ -1368,7 +1360,6 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
     protected void onDestroy() {
         if (isFinishing() && pendingSubtitleExport != null) SubtitleTranslation.releaseExport(pendingSubtitleExport.id());
         discMenuKeys.reset();
-        getPlayerView().setDiscMenuController(null);
         pendingResume = null;
         releaseWebView();
         clearObservers();

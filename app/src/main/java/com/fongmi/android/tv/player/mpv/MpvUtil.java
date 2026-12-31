@@ -78,7 +78,8 @@ public final class MpvUtil {
     }
 
     public static boolean isVulkanSupported() {
-        return MpvAndroidOptions.supportsVulkan(App.get());
+        return App.get().getPackageManager()
+                .hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL);
     }
 
     public static boolean isMotionEnabled() {
@@ -193,7 +194,7 @@ public final class MpvUtil {
             builder.setSystemCaptionStyle();
         } else {
             CaptionStyleCompat style = SubtitleSetting.getStyle();
-            builder.setCustomStyle(style.foregroundColor, style.backgroundColor, style.edgeType, style.edgeColor, style.edgeWidth, style.shadowOffset);
+            builder.setCustomStyle(style.foregroundColor, style.backgroundColor, style.edgeType, style.edgeColor, SubtitleSetting.getEdgeWidth(), SubtitleSetting.getShadow());
         }
     }
 }

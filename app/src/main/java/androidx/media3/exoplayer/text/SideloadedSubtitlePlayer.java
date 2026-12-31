@@ -18,5 +18,5 @@ public interface SideloadedSubtitlePlayer {
     SideloadedSubtitleSupport getSubtitleAdditionSupport(boolean select);
 
     boolean addSubtitleTrack(MediaItem.SubtitleConfiguration subtitle, boolean select,
-                             Consumer<@Nullable TrackSelectionOverride> onCompleted);
+                             Consumer<@org.jspecify.annotations.Nullable TrackSelectionOverride> onCompleted);
 }

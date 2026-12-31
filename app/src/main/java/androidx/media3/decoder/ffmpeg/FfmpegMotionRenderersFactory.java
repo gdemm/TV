@@ -4,9 +4,13 @@ import android.content.Context;
 
 import androidx.annotation.Nullable;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.common.audio.AudioProcessor;
 import androidx.media3.exoplayer.DecoderManager;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.audio.AudioSink;
+import androidx.media3.exoplayer.audio.DefaultAudioSink;
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector;
+import androidx.media3.exoplayer.text.TextOutput;
 
 /**
  * Compatibility shim: renderers factory that adds the ffmpeg motion
@@ -110,5 +114,57 @@ public class FfmpegMotionRenderersFactory extends DefaultRenderersFactory {
 
     public int getDolbyVisionOutputPolicy() {
         return dolbyVisionOutputPolicy;
+    }
+
+    @Nullable private AudioProcessor[] audioProcessors;
+    @Nullable private TextOutput secondaryTextOutput;
+    private boolean enableAudioDecoderFallback;
+    private boolean dolbyVisionHdr10PlusConversion;
+    private boolean dolbyVisionP7Fel;
+
+    public FfmpegMotionRenderersFactory setSecondaryTextOutput(
+            @Nullable TextOutput secondaryTextOutput) {
+        this.secondaryTextOutput = secondaryTextOutput;
+        return this;
+    }
+
+    @Nullable
+    public TextOutput getSecondaryTextOutput() {
+        return secondaryTextOutput;
+    }
+
+    public FfmpegMotionRenderersFactory setAudioProcessors(AudioProcessor... processors) {
+        this.audioProcessors = processors;
+        return this;
+    }
+
+    @Override
+    protected AudioSink buildAudioSink(Context context, boolean enableFloatOutput,
+                                       boolean enableAudioTrackPlaybackParams) {
+        if (audioProcessors == null || audioProcessors.length == 0) {
+            return super.buildAudioSink(context, enableFloatOutput,
+                    enableAudioTrackPlaybackParams);
+        }
+        return new DefaultAudioSink.Builder(context)
+                .setAudioProcessors(audioProcessors)
+                .setEnableFloatOutput(enableFloatOutput)
+                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                .build();
+    }
+
+    public void setEnableAudioDecoderFallback(boolean enabled) {
+        this.enableAudioDecoderFallback = enabled;
+    }
+
+    public boolean isEnableAudioDecoderFallback() {
+        return enableAudioDecoderFallback;
+    }
+
+    public void experimentalSetEnableDolbyVisionHdr10PlusConversion(boolean enabled) {
+        this.dolbyVisionHdr10PlusConversion = enabled;
+    }
+
+    public void experimentalSetEnableDolbyVisionP7Fel(boolean enabled) {
+        this.dolbyVisionP7Fel = enabled;
     }
 }

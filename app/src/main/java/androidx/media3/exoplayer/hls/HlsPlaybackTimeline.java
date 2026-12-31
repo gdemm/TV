@@ -56,9 +56,22 @@ public final class HlsPlaybackTimeline {
     private boolean dynamic;
 
     public HlsPlaybackTimeline(Player player, MediaItem mediaItem) {
+        this(player, mediaItem, false);
+    }
+
+    public HlsPlaybackTimeline(Player player, MediaItem mediaItem, boolean proxy) {
         this.player = player;
         this.mediaItem = mediaItem;
         this.hls = isHls(mediaItem);
+    }
+
+    /**
+     * Whether the timeline carries a manifest this session can read
+     * clips from. Non-HLS items need no manifest; HLS items need a
+     * known window duration.
+     */
+    public synchronized boolean hasRequiredManifest() {
+        return !hls || windowDurationUs != C.TIME_UNSET;
     }
 
     public static boolean canRead(@Nullable Player source, @Nullable MediaItem item) {

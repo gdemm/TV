@@ -270,4 +270,13 @@ public final class SubtitleTranscriptSession implements AutoCloseable {
         SubtitleContent content;
         boolean failed;
     }
+
+    @Nullable
+    public synchronized android.net.Uri getExternalSubtitleUri(
+            @Nullable TrackSelectionOverride selection) {
+        if (selection == null || selection.trackIndices.isEmpty()) return null;
+        Format format = selection.mediaTrackGroup.getFormat(selection.trackIndices.get(0));
+        MediaItem.SubtitleConfiguration subtitle = getExternalSubtitle(format);
+        return subtitle == null ? null : subtitle.uri;
+    }
 }

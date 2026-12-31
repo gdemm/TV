@@ -133,7 +133,8 @@ public final class AppScreenshot {
         if (!(activity instanceof PlaybackActivity playback) || playback.getPlaybackPlayerView().getVideoSurfaceView() != surface) return false;
         PlaybackService service = Server.get().getService();
         if (service == null || !(service.player().getVideoSettingEventSource() instanceof ExoPlayer player)) return false;
-        return player.copyRetainedVideoFrame(surface, frame.bitmap, this::onSurfaceCopied, handler);
+        // Public ExoPlayer cannot copy a retained frame; PixelCopy path.
+        return false;
     }
 
     private void onSurfaceCopied(int status) {

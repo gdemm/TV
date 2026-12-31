@@ -1,5 +1,7 @@
 package androidx.media3.exoplayer;
 
+import android.content.Context;
+
 import androidx.annotation.Nullable;
 import androidx.media3.common.C;
 import androidx.media3.common.MimeTypes;
@@ -115,6 +117,14 @@ public final class DecoderManager {
                     mimeType, requiresSecureDecoder, requiresTunnelingDecoder);
             DecoderMode mode = MimeTypes.isAudio(mimeType) ? audioMode
                     : MimeTypes.isVideo(mimeType) ? videoMode : DecoderMode.AUTO;
+            String preferred = MimeTypes.isAudio(mimeType)
+                    ? preferredAudioDecoderName : preferredVideoDecoderName;
+            if (preferred != null && !preferred.isEmpty()) {
+                List<MediaCodecInfo> reordered = new ArrayList<>(infos);
+                reordered.sort((a, b) -> Boolean.compare(
+                        !a.name.equals(preferred), !b.name.equals(preferred)));
+                infos = reordered;
+            }
             if (mode != DecoderMode.HARDWARE && mode != DecoderMode.SOFTWARE) return infos;
             List<MediaCodecInfo> filtered = new ArrayList<>();
             for (MediaCodecInfo info : infos) {
@@ -129,5 +139,80 @@ public final class DecoderManager {
             // unplayable stream is worse than ignoring the preference.
             return filtered.isEmpty() ? infos : filtered;
         };
+    }
+
+    private volatile boolean tunnelingEnabled;
+    @Nullable private volatile String preferredAudioDecoderName;
+    @Nullable private volatile String preferredVideoDecoderName;
+
+    public void setTunnelingEnabled(boolean enabled) {
+        tunnelingEnabled = enabled;
+    }
+
+    public boolean isTunnelingEnabled() {
+        return tunnelingEnabled;
+    }
+
+    public boolean canRetryAfterTunnelingChange(
+            @Nullable androidx.media3.common.PlaybackException error, boolean enabled) {
+        return error != null && tunnelingEnabled != enabled;
+    }
+
+    public List<DecoderMode> getAvailableDecoderModes(Context context,
+                                                       @C.TrackType int trackType) {
+        if (trackType != C.TRACK_TYPE_AUDIO && trackType != C.TRACK_TYPE_VIDEO) {
+            return List.of();
+        }
+        return List.of(DecoderMode.AUTO, DecoderMode.HARDWARE,
+                DecoderMode.SOFTWARE, DecoderMode.FFMPEG);
+    }
+
+    @Nullable
+    public DecoderMode getDecoderMode(@C.TrackType int trackType) {
+        return getMode(trackType);
+    }
+
+    public void setDecoderMode(@C.TrackType int trackType, DecoderMode mode) {
+        if (trackType == C.TRACK_TYPE_AUDIO) selectAudioDecoder(mode);
+        else if (trackType == C.TRACK_TYPE_VIDEO) selectVideoDecoder(mode);
+    }
+
+    public List<String> getDecoderNames(Context context, @C.TrackType int trackType) {
+        String mimeType = trackType == C.TRACK_TYPE_AUDIO
+                ? MimeTypes.AUDIO_AAC : MimeTypes.VIDEO_H264;
+        List<String> names = new ArrayList<>();
+        try {
+            for (MediaCodecInfo info : MediaCodecSelector.DEFAULT
+                    .getDecoderInfos(mimeType, false, false)) {
+                if (!names.contains(info.name)) names.add(info.name);
+            }
+        } catch (Exception ignored) {
+            // Codec enumeration failure: no names to offer.
+        }
+        return names;
+    }
+
+    public void setPreferredDecoderName(@C.TrackType int trackType, @Nullable String name) {
+        if (trackType == C.TRACK_TYPE_AUDIO) preferredAudioDecoderName = name;
+        else if (trackType == C.TRACK_TYPE_VIDEO) preferredVideoDecoderName = name;
+        invalidateTrackSelectors();
+    }
+
+    @Nullable
+    public String getPreferredDecoderName(@C.TrackType int trackType) {
+        return trackType == C.TRACK_TYPE_AUDIO
+                ? preferredAudioDecoderName : preferredVideoDecoderName;
+    }
+
+    public boolean canRetryAfterDecoderNameChange(
+            @Nullable androidx.media3.common.PlaybackException error,
+            @C.TrackType int trackType) {
+        return error != null && getPreferredDecoderName(trackType) != null;
+    }
+
+    public boolean canRetryWithDecoderMode(
+            @Nullable androidx.media3.common.PlaybackException error,
+            @C.TrackType int trackType, DecoderMode mode) {
+        return error != null && mode != null && mode != getMode(trackType);
     }
 }

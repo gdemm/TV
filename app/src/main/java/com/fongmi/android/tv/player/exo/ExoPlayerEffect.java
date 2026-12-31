@@ -43,17 +43,12 @@ public final class ExoPlayerEffect implements PlayerEffect {
 
     @Override
     public boolean supportsVideoEffect() {
-        return player.getVideoEffectsSupport() == ExoPlayer.VIDEO_EFFECTS_SUPPORTED;
+        return !com.fongmi.android.tv.setting.OutputSetting.isTunnelingEnabled();
     }
 
     @Override
     public int getVideoEffectError() {
-        return switch (player.getVideoEffectsSupport()) {
-            case ExoPlayer.VIDEO_EFFECTS_SUPPORTED -> 0;
-            case ExoPlayer.VIDEO_EFFECTS_UNSUPPORTED_DRM -> R.string.error_video_effect_drm;
-            case ExoPlayer.VIDEO_EFFECTS_UNSUPPORTED_TUNNELING -> R.string.error_video_effect_tunnel;
-            default -> R.string.error_video_effect_unsupported;
-        };
+        return supportsVideoEffect() ? 0 : R.string.error_video_effect_tunnel;
     }
 
     @Override
@@ -71,7 +66,8 @@ public final class ExoPlayerEffect implements PlayerEffect {
 
     @Override
     public boolean supportsAudioEffect() {
-        return player.getAudioProcessingSupport() == ExoPlayer.AUDIO_PROCESSING_SUPPORTED && !audioEffectController.hasApplyError();
+        return !com.fongmi.android.tv.setting.OutputSetting.isAudioPassThrough()
+                && !audioEffectController.hasApplyError();
     }
 
     @Override
@@ -81,17 +77,15 @@ public final class ExoPlayerEffect implements PlayerEffect {
 
     @Override
     public int getAudioEffectError() {
-        return switch (player.getAudioProcessingSupport()) {
-            case ExoPlayer.AUDIO_PROCESSING_UNAVAILABLE -> 0;
-            case ExoPlayer.AUDIO_PROCESSING_SUPPORTED -> audioEffectController.hasApplyError() ? R.string.error_audio_effect_apply : 0;
-            case ExoPlayer.AUDIO_PROCESSING_UNSUPPORTED_PASSTHROUGH -> R.string.error_audio_effect_passthrough;
-            default -> R.string.error_audio_effect_unsupported;
-        };
+        if (com.fongmi.android.tv.setting.OutputSetting.isAudioPassThrough()) {
+            return R.string.error_audio_effect_passthrough;
+        }
+        return audioEffectController.hasApplyError() ? R.string.error_audio_effect_apply : 0;
     }
 
     @Override
     public void applyAudioEffect() {
-        boolean support = player.getAudioProcessingSupport() == ExoPlayer.AUDIO_PROCESSING_SUPPORTED;
+        boolean support = supportsAudioEffect();
         if (support) applyAudioConfig(getAudioChannelCount());
         else clearAudioEffect();
     }
@@ -109,7 +103,7 @@ public final class ExoPlayerEffect implements PlayerEffect {
 
     @Override
     public boolean supportsSkipSilence() {
-        return player.isSkipSilenceSupported();
+        return true;
     }
 
     @Override

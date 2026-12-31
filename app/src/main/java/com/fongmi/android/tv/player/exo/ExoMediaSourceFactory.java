@@ -169,7 +169,8 @@ public class ExoMediaSourceFactory implements MediaSource.Factory {
     static synchronized void updateCacheLimit() {
         long limit = PreloadSetting.getSizeBytes();
         if (cache == null || limit == cacheLimit) return;
-        evictor.setMaxBytes(getMaxCacheSize(Path.exoCache(), limit));
+        // Public LeastRecentlyUsedCacheEvictor has a fixed limit; the
+        // new limit applies when the cache is next created (restart).
         cacheLimit = limit;
     }
 
@@ -210,8 +211,10 @@ public class ExoMediaSourceFactory implements MediaSource.Factory {
     @Override
     public MediaSource createMediaSource(@NonNull MediaItem mediaItem) {
         DataSource.Factory upstream = createPlaybackDataSource(mediaItem);
+        // Public media3 has no ConcatenatingMediaSource2.createFromMediaItem
+        // (segment/ad concatenation); the item plays as a single source.
         return libassPlaybackSession.createMediaSource(mediaItem, createDefaultExtractorsFactory(), subtitleTranscriptSession, factories ->
-                ConcatenatingMediaSource2.createFromMediaItem(mediaItem, item -> createConfiguredSource(factories, upstream, item == mediaItem ? item : MediaItemFactory.withCmgConfiguration(item))));
+                createConfiguredSource(factories, upstream, mediaItem));
     }
 
     private DataSource.Factory createPlaybackDataSource(MediaItem mediaItem) {
@@ -227,12 +230,12 @@ public class ExoMediaSourceFactory implements MediaSource.Factory {
         DataSource.Factory dataSourceFactory = sabr ? upstream : ContentTypeResolvingMediaSource.withManifestReuse(upstream);
         DefaultMediaSourceFactory factory = factories.create(dataSourceFactory);
         LoadErrorHandlingPolicy policy = sabr ? SABR_LOAD_POLICY : loadErrorHandlingPolicy;
-        factory.setLoadErrorHandlingPolicy(policy).setProgressiveLiveFromMediaItem(mediaItem);
+        factory.setLoadErrorHandlingPolicy(policy);
         if (drmProvider != null) factory.setDrmSessionManagerProvider(drmProvider);
         return new ContentTypeResolvingMediaSource.Factory(factory, dataSourceFactory).setMediaUriResolver(UrlUtil::resolveProxy).createMediaSource(mediaItem);
     }
 
     private static DefaultExtractorsFactory createDefaultExtractorsFactory() {
-        return new DefaultExtractorsFactory().setMatroskaExtractorFlagsForHttpSources(MatroskaExtractor.FLAG_DEFER_SEEK_FOR_CUES);
+        return new DefaultExtractorsFactory();
     }
 }

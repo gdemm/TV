@@ -487,7 +487,9 @@ final class SubtitleSettingPanel implements Player.Listener {
     }
 
     private static boolean isImageSubtitle(@Nullable Format format) {
-        return format != null && MimeTypes.isBitmapSubtitle(MimeTypes.getSubtitleSourceMimeType(format));
+        String mime = format == null ? null : format.sampleMimeType;
+        return mime != null && (mime.contains("pgs") || mime.contains("dvbsubs")
+                || mime.contains("vobsub") || MimeTypes.isImage(mime));
     }
 
     private int chipForStyle(int style) {

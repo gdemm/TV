@@ -108,7 +108,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
     }
 
     private void initRuntime() {
-        MpvLibrary.setLibraryLoader(MpvUtil::loadRuntime);
+        // Bundled mpv AAR loads its own native libraries.
         RuntimeModule.refresh();
         cleanRuntime();
         RuntimeReceiver.register(this);

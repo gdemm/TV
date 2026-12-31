@@ -26,7 +26,14 @@ final class SabrIndex {
     }
 
     int sequence(long position) throws DataSourceException {
-        int index = chunks.getChunkIndexForPosition(position);
+        int index = C.INDEX_UNSET;
+        for (int i = 0; i < chunks.length; i++) {
+            if (position >= chunks.offsets[i]
+                    && position < chunks.offsets[i] + chunks.sizes[i]) {
+                index = i;
+                break;
+            }
+        }
         if (index == C.INDEX_UNSET) throw new DataSourceException(PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE);
         return index + 1;
     }
@@ -44,6 +51,7 @@ final class SabrIndex {
     }
 
     long length() {
-        return chunks.getEndPosition();
+        return chunks.length == 0 ? 0
+                : chunks.offsets[chunks.length - 1] + chunks.sizes[chunks.length - 1];
     }
 }

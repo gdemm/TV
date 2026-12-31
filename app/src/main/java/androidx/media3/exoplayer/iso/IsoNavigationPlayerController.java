@@ -93,4 +93,13 @@ public final class IsoNavigationPlayerController implements DiscMenuController {
                                     Consumer<TrackSelectionOverride> onCompleted) {
         return false;
     }
+
+    /** Preload is always allowed: no disc navigation to conflict. */
+    public boolean canPreload(MediaItem mediaItem) {
+        return true;
+    }
+
+    public static boolean canPreloadNext(Player player) {
+        return player != null;
+    }
 }

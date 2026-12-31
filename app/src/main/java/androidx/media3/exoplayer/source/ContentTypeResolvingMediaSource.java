@@ -82,6 +82,7 @@ public final class ContentTypeResolvingMediaSource extends WrappingMediaSource {
 
         private final MediaSource.Factory delegate;
         private final DataSource.Factory dataSourceFactory;
+        private java.util.function.UnaryOperator<Uri> mediaUriResolver;
 
         public Factory(MediaSource.Factory delegate, DataSource.Factory dataSourceFactory) {
             this.delegate = delegate;
@@ -110,9 +111,20 @@ public final class ContentTypeResolvingMediaSource extends WrappingMediaSource {
             return delegate.getSupportedTypes();
         }
 
+        public Factory setMediaUriResolver(java.util.function.UnaryOperator<Uri> resolver) {
+            this.mediaUriResolver = resolver;
+            return this;
+        }
+
         @NonNull
         @Override
         public MediaSource createMediaSource(@NonNull MediaItem mediaItem) {
+            if (mediaUriResolver != null && mediaItem.localConfiguration != null) {
+                Uri resolved = mediaUriResolver.apply(mediaItem.localConfiguration.uri);
+                if (resolved != null && !resolved.equals(mediaItem.localConfiguration.uri)) {
+                    mediaItem = mediaItem.buildUpon().setUri(resolved).build();
+                }
+            }
             // Return the delegate source unwrapped: this factory only
             // fixes the mime type on the item, and an extra
             // WrappingMediaSource layer between the player and the
@@ -788,5 +800,14 @@ public final class ContentTypeResolvingMediaSource extends WrappingMediaSource {
             }
             return null;
         }
+    }
+
+    /**
+     * Manifest-reuse data source wrapper in the private variant;
+     * public build returns the upstream unchanged (manifests may be
+     * fetched once more than strictly necessary).
+     */
+    public static DataSource.Factory withManifestReuse(DataSource.Factory upstream) {
+        return upstream;
     }
 }

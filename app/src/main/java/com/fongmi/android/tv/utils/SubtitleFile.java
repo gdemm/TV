@@ -39,6 +39,14 @@ public final class SubtitleFile {
 
     @Nullable
     private static String findMimeType(String extension) {
-        return ".xml".equals(extension) ? MimeTypes.APPLICATION_TTML : MimeTypes.getSubtitleMimeTypeFromExtension(extension);
+        return switch (extension) {
+            case ".xml", ".ttml", ".dfxp" -> MimeTypes.APPLICATION_TTML;
+            case ".srt" -> MimeTypes.APPLICATION_SUBRIP;
+            case ".vtt" -> MimeTypes.TEXT_VTT;
+            case ".ass", ".ssa" -> MimeTypes.TEXT_SSA;
+            case ".sbv" -> "text/x-sbv";
+            case ".lrc" -> "application/x-lrc";
+            default -> null;
+        };
     }
 }

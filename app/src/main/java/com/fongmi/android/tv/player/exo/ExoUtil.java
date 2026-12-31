@@ -32,7 +32,7 @@ public final class ExoUtil {
     private static final int STUCK_REBUFFERING_TIMEOUT_MS = 15_000;
 
     public static ExoPlayer buildPlayer(DefaultPreloadManager.Builder preloadManagerBuilder, PriorityTaskManager priorityTaskManager) {
-        ExoPlayer.Builder playerBuilder = new ExoPlayer.Builder(App.get()).setSkipSilenceEnabled(SpeedSetting.isSkipSilence()).setPriorityTaskManager(priorityTaskManager).setStuckRebufferingDetectionTimeoutMs(STUCK_REBUFFERING_TIMEOUT_MS);
+        ExoPlayer.Builder playerBuilder = new ExoPlayer.Builder(App.get()).setSkipSilenceEnabled(SpeedSetting.isSkipSilence()).setPriorityTaskManager(priorityTaskManager);
         ExoPlayer player = preloadManagerBuilder.buildExoPlayer(playerBuilder);
         player.setAudioAttributes(AudioAttributes.DEFAULT, true);
         player.setHandleAudioBecomingNoisy(true);
@@ -66,10 +66,10 @@ public final class ExoUtil {
     }
 
     static RenderersFactory buildRenderersFactory(@Nullable AudioProcessor audioProcessor, @Nullable TextOutput secondaryTextOutput, @Nullable LibassPlaybackSession libassPlaybackSession, DecoderManager decoderManager, int motionFps, boolean decoderPrewarmingEnabled) {
-        DefaultRenderersFactory factory = createRenderersFactory(decoderManager, motionFps)
+        FfmpegMotionRenderersFactory factory = createRenderersFactory(decoderManager, motionFps)
                 .setEnableRuntimeUpdates(true)
-                .experimentalSetEnableMediaCodecVideoRendererPrewarming(decoderPrewarmingEnabled)
                 .setSecondaryTextOutput(secondaryTextOutput);
+        factory.experimentalSetEnableMediaCodecVideoRendererPrewarming(decoderPrewarmingEnabled);
         if (audioProcessor != null) factory.setAudioProcessors(audioProcessor);
         if (libassPlaybackSession != null) libassPlaybackSession.configureRendererFactory(factory);
         return factory;

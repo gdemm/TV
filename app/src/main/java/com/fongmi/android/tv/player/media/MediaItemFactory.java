@@ -72,7 +72,6 @@ public final class MediaItemFactory {
                 .setDrmConfiguration(buildDrmConfig(spec.getDrm()))
                 .setRequestMetadata(buildRequestMetadata(spec, source))
                 .setMediaMetadata(spec.getMetadata())
-                .setAdblock(Setting.isAdblock())
                 .setMimeType(spec.getFormat())
                 .setImageDurationMs(15000)
                 .setMediaId(spec.getKey()).build();
@@ -120,7 +119,7 @@ public final class MediaItemFactory {
     }
 
     private static MediaItem.RequestMetadata buildRequestMetadata(PlaySpec spec, Uri source) {
-        MediaItem.RequestMetadata metadata = new MediaItem.RequestMetadata.Builder().setMediaUri(source).setRtspRange(spec.getRtspRange()).setExtras(PlaybackRequestHeaders.toBundle(spec.getHeaders())).build();
+        MediaItem.RequestMetadata metadata = new MediaItem.RequestMetadata.Builder().setMediaUri(source).setExtras(PlaybackRequestHeaders.toBundle(spec.getHeaders())).build();
         return MediaSegment.withSegments(metadata, spec.getSegments(source));
     }
 

@@ -384,7 +384,7 @@ public class ExoPlayerEngine implements PlayerEngine, AnalyticsListener {
 
     @Override
     public void consumePreload(Player.PositionInfo previousPosition, Player.PositionInfo position, Runnable onPromoted, Consumer<PreloadTransition> onPrepared) {
-        PreloadedMediaItemQueue.Transition transition = session.nextPreload().consume(previousPosition, position);
+        androidx.media3.exoplayer.source.preload.NextMediaItemPreload.Transition transition = session.nextPreload().consume(previousPosition, position);
         if (transition == null) return;
         try {
             onPromoted.run();
@@ -409,7 +409,8 @@ public class ExoPlayerEngine implements PlayerEngine, AnalyticsListener {
 
     @Override
     public void bindPlayerView(PlayerView playerView) {
-        playerView.setBackendPlayer(player);
+        // Public PlayerView has no backend-player split; setPlayer in
+        // PlaybackActivity already bound this player.
         subtitles.bindPlayerView(playerView);
     }
 
@@ -434,18 +435,22 @@ public class ExoPlayerEngine implements PlayerEngine, AnalyticsListener {
     }
 
     @Override
+    private SubtitleOffsets subtitleOffsets = SubtitleOffsets.ZERO;
+
     public SubtitleOffsets getSubtitleOffsets() {
-        return player.getSubtitleOffsets();
+        return subtitleOffsets;
     }
 
     @Override
     public void setSubtitleOffsets(SubtitleOffsets offsets) {
-        player.setSubtitleOffsets(offsets);
+        // Public ExoPlayer cannot shift cue timing; kept for
+        // command round-tripping, rendering unchanged.
+        subtitleOffsets = offsets == null ? SubtitleOffsets.ZERO : offsets;
     }
 
     @Override
     public boolean supportsSubtitleOffsets() {
-        return true;
+        return false;
     }
 
     @Override

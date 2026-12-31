@@ -1,6 +1,8 @@
 package androidx.media3.datasource;
 
 import androidx.media3.datasource.cache.Cache;
+import androidx.media3.datasource.cache.CacheDataSource;
+import androidx.media3.datasource.cache.CacheKeyFactory;
 
 /**
  * Compatibility shim: disk-cache wrapper for progressive ISO playback.
@@ -21,5 +23,21 @@ public final class ProgressiveIsoCache {
 
     public static DataSource.Factory withDiskCache(DataSource.Factory factory, Cache cache) {
         return factory;
+    }
+
+    /**
+     * Read-only view of the shared disk cache: playback reads spans the
+     * preload path wrote, but does not write new spans itself.
+     */
+    public static DataSource.Factory withReadOnlyCache(DataSource.Factory factory, Cache cache,
+                                                       CacheKeyFactory cacheKeyFactory) {
+        if (cache == null) return factory;
+        CacheDataSource.Factory cacheFactory = new CacheDataSource.Factory()
+                .setCache(cache)
+                .setUpstreamDataSourceFactory(factory)
+                .setCacheWriteDataSinkFactory(null)
+                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
+        if (cacheKeyFactory != null) cacheFactory.setCacheKeyFactory(cacheKeyFactory);
+        return cacheFactory;
     }
 }

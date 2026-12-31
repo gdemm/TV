@@ -353,4 +353,11 @@ public final class LibassSubtitleController implements AutoCloseable {
         return "LibassSubtitleController{closed=" + closed
                 + ", requestedSecondary=" + Objects.toString(requestedSecondarySelection, "null") + '}';
     }
+
+    public long getCurrentSubtitleEndTimeUs(
+            TrackSelectionOverride selection,
+            androidx.media3.exoplayer.text.SubtitleTranscriptSession transcriptSession,
+            String text) {
+        return androidx.media3.common.C.TIME_UNSET;
+    }
 }

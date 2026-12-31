@@ -84,4 +84,9 @@ public final class FfmpegMotionInterpolationController {
         released = true;
         listeners.clear();
     }
+
+    /** Motion interpolation is unavailable in this build. */
+    public boolean canSetTargetFps(int fps) {
+        return false;
+    }
 }

@@ -58,6 +58,11 @@ public final class ExoAudioEffectController {
         processor.setParameters(AudioEffectParameters.DEFAULT);
     }
 
+    /** DSP apply cannot fail in this build. */
+    public boolean hasApplyError() {
+        return false;
+    }
+
     private static final class EffectAudioProcessor implements AudioProcessor {
 
         private volatile AudioEffectParameters parameters = AudioEffectParameters.DEFAULT;
