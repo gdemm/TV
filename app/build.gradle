@@ -103,6 +103,12 @@ android {
     }
 }
 
+// Shim adaptation: surface every compile error in one CI round instead
+// of javac's default 100-error cap hiding the rest.
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xmaxerrs', '10000']
+}
+
 androidComponents.onVariants(androidComponents.selector().withBuildType('release')) { variant ->
     def dictionary = tasks.register("generate${variant.name.capitalize()}ObfuscationDictionary", GenerateObfuscationDictionaryTask) { task ->
         task.versionCode.set(variant.outputs.first().versionCode)
