@@ -3,6 +3,7 @@ package com.fongmi.android.tv.player.mpv;
 import androidx.media3.common.Format;
 import androidx.media3.common.audio.AudioEffectParameters;
 import androidx.media3.mpvplayer.MpvPlayer;
+import androidx.media3.mpvplayer.audio.MpvAudioFilter;
 import androidx.media3.mpvplayer.video.MpvVideoEqualizer;
 
 import com.fongmi.android.tv.R;
@@ -15,6 +16,7 @@ import com.fongmi.android.tv.setting.VideoSetting;
 public final class MpvPlayerEffect implements PlayerEffect {
 
     private final MpvPlayer player;
+    private boolean audioEffectError;
 
     private boolean previewVideoEffect;
     private boolean previewAudioEffect;
@@ -32,7 +34,7 @@ public final class MpvPlayerEffect implements PlayerEffect {
     public int getVideoEffectError() {
         return switch (player.getVideoEffectsSupport()) {
             case MpvPlayer.VIDEO_EFFECTS_SUPPORTED -> 0;
-            case MpvPlayer.VIDEO_EFFECTS_UNSUPPORTED_DIRECT_OUTPUT -> R.string.error_video_effect_mpv_direct_output;
+            case MpvPlayer.VIDEO_EFFECTS_UNSUPPORTED_DIRECT_DOLBY_VISION_OUTPUT -> R.string.error_video_effect_mpv_direct_output;
             default -> R.string.error_video_effect_unsupported;
         };
     }
@@ -46,7 +48,7 @@ public final class MpvPlayerEffect implements PlayerEffect {
     public void applyVideoEffect() {
         if (supportsVideoEffect() && (previewVideoEffect || VideoSetting.isEnabled())) {
             VideoEffectProfile profile = getVideoProfile();
-            player.setVideoEqualizer(MpvVideoEqualizer.fromSdrAdjustments(profile.getBrightness(), profile.getContrast(), profile.getSaturation(), profile.getGamma(), profile.getHue(), profile.getSharpness()));
+            player.setVideoEqualizer(MpvVideoEqualizer.create(profile.getBrightness(), profile.getContrast(), profile.getSaturation(), profile.getGamma(), profile.getHue(), profile.getSharpness()));
         } else {
             player.setVideoEqualizer(MpvVideoEqualizer.DEFAULT);
         }
@@ -61,7 +63,7 @@ public final class MpvPlayerEffect implements PlayerEffect {
 
     @Override
     public boolean supportsAudioEffect() {
-        return player.getAudioEffectsSupport() == MpvPlayer.AUDIO_EFFECTS_SUPPORTED && !player.hasAudioEffectError();
+        return player.getAudioEffectsSupport() == MpvPlayer.AUDIO_EFFECTS_SUPPORTED && !audioEffectError;
     }
 
     @Override
@@ -73,7 +75,7 @@ public final class MpvPlayerEffect implements PlayerEffect {
     public int getAudioEffectError() {
         return switch (player.getAudioEffectsSupport()) {
             case MpvPlayer.AUDIO_EFFECTS_UNAVAILABLE -> 0;
-            case MpvPlayer.AUDIO_EFFECTS_SUPPORTED -> player.hasAudioEffectError() ? R.string.error_audio_effect_apply : 0;
+            case MpvPlayer.AUDIO_EFFECTS_SUPPORTED -> audioEffectError ? R.string.error_audio_effect_apply : 0;
             case MpvPlayer.AUDIO_EFFECTS_UNSUPPORTED_PASSTHROUGH -> R.string.error_audio_effect_passthrough;
             default -> R.string.error_audio_effect_unsupported;
         };
@@ -87,7 +89,7 @@ public final class MpvPlayerEffect implements PlayerEffect {
     }
 
     public void clearAudioEffect() {
-        player.setAudioEffectParameters(AudioEffectParameters.DEFAULT);
+        audioEffectError = !player.setAudioFilter(MpvAudioFilter.EMPTY);
     }
 
     @Override
@@ -108,6 +110,25 @@ public final class MpvPlayerEffect implements PlayerEffect {
     private void applyAudioConfig(int channelCount) {
         if (channelCount == Format.NO_VALUE) return;
         AudioEffectParameters config = getAudioConfig(channelCount);
-        player.setAudioEffectParameters(config);
+        audioEffectError = !player.setAudioFilter(toMpvAudioFilter(config));
+    }
+
+    /**
+     * Bundled mpv AAR takes an ffmpeg-style audio filter graph instead
+     * of AudioEffectParameters. Equalizer bands and preamp/boost gain
+     * map directly; stability/loudness/balance/channel-mode have no
+     * verified mapping here and degrade to no-op in this build.
+     */
+    private static MpvAudioFilter toMpvAudioFilter(AudioEffectParameters config) {
+        if (config.equals(AudioEffectParameters.DEFAULT)) return MpvAudioFilter.EMPTY;
+        MpvAudioFilter.Builder builder = new MpvAudioFilter.Builder();
+        int bands = Math.min(config.equalizerFrequencies.length, config.equalizerLevels.length);
+        for (int i = 0; i < bands; i++) {
+            double gainDb = config.equalizerLevels[i] / 100.0;
+            if (gainDb != 0) builder.addEqualizer("equalizer", config.equalizerFrequencies[i], gainDb);
+        }
+        double volumeDb = (config.preampMillibels + config.boostMillibels) / 100.0;
+        if (volumeDb != 0) builder.addVolume("volume", volumeDb);
+        return builder.build();
     }
 }

@@ -295,10 +295,11 @@ public class SubtitleSetting {
         subtitleView.setStyle(getStyle());
         subtitleView.setApplyEmbeddedStyles(!isStyleForced());
         subtitleView.setApplyEmbeddedFontSizes(true);
-        subtitleView.setBitmapSubtitleBrightness(getBitmapBrightness());
-        subtitleView.setBottomPaddingFraction(DEFAULT_BOTTOM_PADDING);
-        subtitleView.setTextSizeScale(getAppliedScale(), (float) DEFAULT_TEXT_SIZE_FRACTION);
-        subtitleView.setBottomPosition(getBottomPosition(false));
+        // Public SubtitleView has no bitmap-brightness or bottom-position
+        // API; bottom padding carries the position offset instead.
+        subtitleView.setBottomPaddingFraction(
+                Math.clamp(DEFAULT_BOTTOM_PADDING + getBottomPosition(false), 0f, 0.9f));
+        subtitleView.setFractionalTextSize((float) DEFAULT_TEXT_SIZE_FRACTION * getAppliedScale());
     }
 
     public static void resetAdjust() {

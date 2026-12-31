@@ -29,8 +29,6 @@ final class MotionSettingPanel {
     private final Chip[] options;
     @Nullable private final Player eventSource;
     @Nullable
-    private final MpvPlayer mpv;
-    @Nullable
     private final FfmpegMotionInterpolationController exo;
     private final Runnable motionListener = this::updateMotion;
     @Nullable private Integer pendingFps;
@@ -40,8 +38,8 @@ final class MotionSettingPanel {
         this.binding = binding;
         this.options = new Chip[]{binding.motionOff, binding.motion60, binding.motion120};
         this.eventSource = eventSource;
-        this.mpv = eventSource instanceof MpvPlayer mpvPlayer ? mpvPlayer : null;
-        this.exo = exo;
+        // Bundled mpv AAR has no motion interpolation; panel is Exo-only.
+        this.exo = eventSource instanceof MpvPlayer ? null : exo;
     }
 
     void bind() {
@@ -49,8 +47,7 @@ final class MotionSettingPanel {
         binding.getRoot().setVisibility(available ? View.VISIBLE : View.GONE);
         if (!available) return;
         bindOptions();
-        if (mpv != null) mpv.addMotionInterpolationListener(motionListener);
-        else exo.addListener(motionListener);
+        exo.addListener(motionListener);
         updateMotion();
     }
 
@@ -66,8 +63,7 @@ final class MotionSettingPanel {
     void release() {
         released = true;
         for (Chip option : options) option.setOnClickListener(null);
-        if (mpv != null) mpv.removeMotionInterpolationListener(motionListener);
-        else if (exo != null) exo.removeListener(motionListener);
+        if (exo != null) exo.removeListener(motionListener);
     }
 
     private void applyMotion(int index) {
@@ -78,7 +74,7 @@ final class MotionSettingPanel {
         }
         pendingFps = fps;
         updateMotion();
-        ListenableFuture<Void> update = mpv != null ? mpv.setMotionInterpolationFps(fps) : exo.setTargetFps(fps);
+        ListenableFuture<Void> update = exo.setTargetFps(fps);
         Futures.addCallback(update, Task.callback(result -> onApplied(index), this::onFailed), MoreExecutors.directExecutor());
     }
 
@@ -102,25 +98,7 @@ final class MotionSettingPanel {
             for (Chip option : options) option.setClickable(false);
             return;
         }
-        if (mpv == null) {
-            updateExoMotion();
-            return;
-        }
-        boolean supported = mpv.canSetMotionInterpolationFps();
-        if (!supported && !isMpvVideoOutputReady()) {
-            checkOption(OutputSetting.getMotion());
-            updateStatus("");
-            return;
-        }
-        int fps = getTargetFps();
-        int index = getOptionIndex(fps);
-        checkOption(index);
-        for (int i = 0; i < options.length; i++) {
-            boolean enabled = mpv.canSetMotionInterpolationFps(OutputSetting.getMotionFps(i));
-            options[i].setEnabled(enabled);
-            options[i].setClickable(enabled);
-        }
-        updateStatus(getStatus(supported, fps, index));
+        updateExoMotion();
     }
 
     private void updateExoMotion() {
@@ -151,38 +129,26 @@ final class MotionSettingPanel {
     }
 
     private boolean hasController() {
-        return mpv != null || exo != null;
+        return exo != null;
     }
 
     private boolean canChangeMotion(int fps) {
         if (released || isUpdatePending()) return false;
-        return mpv != null ? mpv.canSetMotionInterpolationFps(fps) : exo != null && exo.canSetTargetFps(fps);
+        return exo != null && exo.canSetTargetFps(fps);
     }
 
     private boolean isUpdatePending() {
-        return pendingFps != null || (mpv != null ? mpv.isMotionInterpolationUpdatePending() : exo != null && exo.isUpdatePending());
+        return pendingFps != null || (exo != null && exo.isUpdatePending());
     }
 
     private int getTargetFps() {
-        return mpv != null ? mpv.getMotionInterpolationFps() : exo.getTargetFps();
+        return exo.getTargetFps();
     }
 
     private String formatRate(int fps) {
         return ResUtil.getString(R.string.player_motion_fps, fps);
     }
 
-    private String getStatus(boolean supported, int fps, int index) {
-        if (!supported) return "";
-        if (fps > 0) {
-            float effectiveFps = mpv.getMotionInterpolationEffectiveTargetFps();
-            if (effectiveFps > 0 && effectiveFps < fps - 0.001f) return ResUtil.getString(R.string.player_motion_capped, effectiveFps);
-        }
-        return index < 0 ? formatRate(fps) : "";
-    }
-
-    private boolean isMpvVideoOutputReady() {
-        return SettingPanelViews.isPlaybackPrepared(eventSource) && mpv.getVideoEffectsSupport() != MpvPlayer.VIDEO_EFFECTS_UNAVAILABLE;
-    }
 
     private void updateStatus(String text) {
         if (!TextUtils.equals(binding.motionStatus.getText(), text)) binding.motionStatus.setText(text);

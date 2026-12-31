@@ -49,7 +49,7 @@ public final class LiveSubtitleOverlay {
     }
 
     private void updatePosition(@Nullable SubtitleView view) {
-        if (view != null) view.setBottomPosition(SubtitleSetting.getBottomPosition(secondary));
+        if (view != null) view.setBottomPaddingFraction(Math.clamp(0.04f + SubtitleSetting.getBottomPosition(secondary), 0f, 0.9f));
     }
 
     private void initialize(SubtitleView view) {

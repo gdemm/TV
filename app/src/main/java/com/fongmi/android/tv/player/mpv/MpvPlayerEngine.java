@@ -15,6 +15,7 @@ import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.common.text.SubtitleSelection.PrimaryResult;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.audio.BufferedPlaybackPcmCapture;
+import androidx.media3.common.audio.PlaybackPcmCapture;
 import androidx.media3.common.text.CueGroup;
 import androidx.media3.common.text.SubtitleContent;
 import androidx.media3.common.text.SubtitleOffsets;
@@ -22,7 +23,7 @@ import androidx.media3.common.text.SubtitleSelectionState;
 import androidx.media3.common.util.Consumer;
 import androidx.media3.exoplayer.text.SubtitleTrackInfo;
 import androidx.media3.mpvplayer.MpvPlayer;
-import androidx.media3.mpvplayer.MpvPlayer.VideoOutputOption;
+import androidx.media3.mpvplayer.VideoOutputOption;
 import androidx.media3.mpvplayer.MpvPlayerConfig;
 
 import com.fongmi.android.tv.App;
@@ -44,6 +45,7 @@ import com.google.common.util.concurrent.MoreExecutors;
 
 import org.json.JSONException;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import okhttp3.WebSocket;
@@ -57,6 +59,13 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
     private final AudioSubtitleTranslation audioTranslation;
     private final String proxyUrl;
     private final int preloadSeconds;
+    private final boolean gpuNext;
+    private final boolean vulkan;
+    private final boolean directVideoOutput;
+    private final boolean audioPassThrough;
+    private final int dolbyVisionOutputPolicy;
+    private final DecoderMode videoDecoderMode;
+    @Nullable private TrackSelectionOverride requestedSecondarySelection;
     private final Runnable updateLog = this::updateLogLevel;
     private final Runnable logListener = () -> App.post(updateLog);
     @Nullable private Runnable audioOutputListener;
@@ -71,12 +80,20 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
         this.preloadSeconds = MpvUtil.getPreloadSeconds();
         int motionFps = OutputSetting.getMotionFps();
         boolean vulkanSupported = MpvUtil.isVulkanSupported();
-        MpvPlayerConfig config = MpvUtil.buildConfig(OutputSetting.isMpvGpuNext(), OutputSetting.isMpvVulkan(), preloadSeconds, proxyUrl, motionFps, vulkanSupported);
+        this.gpuNext = OutputSetting.isMpvGpuNext();
+        this.vulkan = OutputSetting.isMpvVulkan();
+        this.directVideoOutput = OutputSetting.isMpvDirectVideoOutput();
+        this.audioPassThrough = OutputSetting.isAudioPassThrough();
+        this.dolbyVisionOutputPolicy = OutputSetting.getDolbyVisionOutputPolicy();
+        this.videoDecoderMode = com.fongmi.android.tv.setting.PlayerSetting
+                .getDecoderMode(com.fongmi.android.tv.setting.PlayerSetting.ENGINE_MPV, C.TRACK_TYPE_VIDEO);
+        MpvPlayerConfig config = MpvUtil.buildConfig(gpuNext, vulkan, preloadSeconds, proxyUrl, motionFps, vulkanSupported);
         this.player = MpvUtil.buildPlayer(listener, config);
-        this.player.setMediaUriResolver(UrlUtil::resolveProxy);
-        this.player.setDiscDataSourceFactoryProvider(ExoMediaSourceFactory::createDataSourceFactoryForMediaItem);
-        this.player.setTrackSourceProvider(MpvSabrSource::getSource, MpvSabrSource::create);
-        this.audioTranslation = new AudioSubtitleTranslation(player, new BufferedPlaybackPcmCapture(player.getPlaybackPcmCapture()), translationSocket, this::getAudioTranslationOutputError);
+        // Bundled mpv AAR has no media-uri resolver, disc data-source
+        // provider, SABR track source or PCM capture tap; proxy URIs
+        // are resolved by MediaItemFactory, ISO/DRM/SABR route to Exo,
+        // and realtime audio translation reports PCM unavailable.
+        this.audioTranslation = new AudioSubtitleTranslation(player, new BufferedPlaybackPcmCapture(PlaybackPcmCapture.UNAVAILABLE), translationSocket, this::getAudioTranslationOutputError);
         this.scripts = new MpvScriptSession(player, scriptItems);
         this.provider = new MpvErrorMessageProvider();
         this.effect = new MpvPlayerEffect(player);
@@ -88,7 +105,7 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
     }
 
     private void updateLogLevel() {
-        player.setVerboseLoggingEnabled(LogSession.get().isRunning());
+        // Bundled mpv AAR has no verbose-logging toggle.
     }
 
     public static boolean isAvailable() {
@@ -102,31 +119,37 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
 
     @Override
     public boolean needsRebuild() {
+        // Output options are build-time config in the bundled AAR, so
+        // any change since construction requires a rebuild to apply.
         if (preloadSeconds != MpvUtil.getPreloadSeconds() || !proxyUrl.equals(UrlUtil.getProxyPrefix())) return true;
-        if (player.prefersDirectVideoOutput() != OutputSetting.isMpvDirectVideoOutput()) return true;
-        return !player.matchesAndroidOutputPreferences(OutputSetting.isMpvGpuNext(), OutputSetting.isMpvVulkan(), MpvUtil.getMotionFps(), OutputSetting.isAudioPassThrough(), OutputSetting.getDolbyVisionOutputPolicy());
+        if (directVideoOutput != OutputSetting.isMpvDirectVideoOutput()) return true;
+        if (gpuNext != OutputSetting.isMpvGpuNext() || vulkan != OutputSetting.isMpvVulkan()) return true;
+        if (audioPassThrough != OutputSetting.isAudioPassThrough()) return true;
+        if (dolbyVisionOutputPolicy != OutputSetting.getDolbyVisionOutputPolicy()) return true;
+        return videoDecoderMode != com.fongmi.android.tv.setting.PlayerSetting
+                .getDecoderMode(com.fongmi.android.tv.setting.PlayerSetting.ENGINE_MPV, C.TRACK_TYPE_VIDEO);
     }
 
     @Override
     public ListenableFuture<Boolean> setDolbyVisionOutputPolicy(@DolbyVisionOutputPolicy.Mode int policy) {
-        return player.setDolbyVisionOutputPolicy(policy);
+        // Applied on next engine rebuild (needsRebuild); not reloaded now.
+        return Futures.immediateFuture(false);
     }
 
     @Override
     public ListenableFuture<Void> setAudioPassThrough(boolean enabled) {
-        return player.setAudioPassthroughEnabled(enabled);
+        // Applied on next engine rebuild (needsRebuild).
+        return Futures.immediateVoidFuture();
     }
 
     @Nullable
     public Boolean getPendingVideoOutput(VideoOutputOption option) {
-        return player.getPendingVideoOutput(option);
+        return null;
     }
 
     public ListenableFuture<Void> setVideoOutput(VideoOutputOption option, boolean enabled) {
-        return Futures.transform(player.setVideoOutput(option, enabled), result -> {
-            onVideoOutputApplied(option, enabled);
-            return null;
-        }, MoreExecutors.directExecutor());
+        onVideoOutputApplied(option, enabled);
+        return Futures.immediateVoidFuture();
     }
 
     private void onVideoOutputApplied(VideoOutputOption option, boolean enabled) {
@@ -145,7 +168,8 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
 
     @Override
     public DiscMenuController getDiscMenuController() {
-        return player;
+        // Bundled mpv AAR is not a disc-menu controller.
+        return null;
     }
 
     @Override
@@ -176,7 +200,7 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
     }
 
     private int getAudioTranslationOutputError() {
-        return AudioSubtitleTranslation.getOutputError(player.getPlaybackPcmCapture().getStatus());
+        return AudioSubtitleTranslation.getOutputError(PlaybackPcmCapture.UNAVAILABLE.getStatus());
     }
 
     @Override
@@ -202,7 +226,7 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
 
     @Override
     public void setSubtitleOutputVisibility(boolean primaryVisible, boolean secondaryVisible) {
-        player.setSubtitleOutputVisibility(primaryVisible, secondaryVisible);
+        // Bundled mpv AAR cannot toggle subtitle output visibility.
     }
 
     public boolean runScript(MpvScripts.Item item) {
@@ -223,64 +247,87 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
 
     @Override
     public SubtitleSelectionState getSubtitleSelectionState() {
-        return player.getSubtitleSelectionState();
+        List<TrackSelectionOverride> selected = new ArrayList<>();
+        List<TrackSelectionOverride> candidates = new ArrayList<>();
+        for (Tracks.Group group : player.getCurrentTracks().getGroups()) {
+            if (group.getType() != C.TRACK_TYPE_TEXT) continue;
+            for (int i = 0; i < group.length; i++) {
+                TrackSelectionOverride override = new TrackSelectionOverride(group.getMediaTrackGroup(), i);
+                if (group.isTrackSelected(i)) selected.add(override);
+                else candidates.add(override);
+            }
+        }
+        TrackSelectionOverride primary = selected.isEmpty() ? null : selected.get(0);
+        TrackSelectionOverride activeSecondary = selected.size() > 1 ? selected.get(1) : null;
+        if (activeSecondary != null) candidates.remove(activeSecondary);
+        boolean promoted = requestedSecondarySelection != null
+                && requestedSecondarySelection.equals(primary);
+        return new SubtitleSelectionState(primary, activeSecondary,
+                requestedSecondarySelection, candidates, promoted);
     }
 
     @Override
     public SubtitleContent getSubtitleContent(TrackSelectionOverride selection) {
-        return player.getSubtitleContentForSelection(selection);
+        return SubtitleContent.UNSUPPORTED;
     }
 
     @Override
     public SubtitleOffsets getSubtitleOffsets() {
-        return player.getSubtitleOffsets();
+        return SubtitleOffsets.ZERO;
     }
 
     @Override
     public void setSubtitleOffsets(SubtitleOffsets offsets) {
-        player.setSubtitleOffsets(offsets);
+        // Bundled mpv AAR has no subtitle-offset API.
     }
 
     @Override
     public boolean supportsSubtitleOffsets() {
-        return true;
+        return false;
     }
 
     @Override
     public void setSubtitleContentEnabled(boolean enabled) {
-        player.setSubtitleContentEnabled(enabled);
     }
 
     @Override
     public boolean supportsSubtitleTranscript() {
-        return true;
+        return false;
     }
 
     @Override
     public boolean canRetrySubtitleContent(Format format) {
-        return player.canRetrySubtitleContent(format);
+        return false;
     }
 
     @Override
     public void retrySubtitleContent(Format format) {
-        player.retrySubtitleContent(format);
     }
 
     @Override
     public PrimaryResult setPrimarySubtitleSelection(TrackSelectionOverride selection) {
-        return player.applyPrimaryTextTrackSelectionOverride(selection);
+        if (selection == null) return PrimaryResult.NOT_APPLIED;
+        TrackSelectionOverride promoted = selection.equals(requestedSecondarySelection)
+                ? selection : null;
+        if (promoted != null) requestedSecondarySelection = null;
+        player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, selection.trackIndices.isEmpty())
+                .setOverrideForType(selection)
+                .build());
+        return new PrimaryResult(true, promoted);
     }
 
     @Override
     public void setSecondarySubtitleSelection(@Nullable TrackSelectionOverride selection) {
-        int mode = SubtitleSetting.getSecondaryMode();
-        if (mode == SubtitleSetting.SECONDARY_MODE_DEFAULT) player.resetSecondaryTextTrackSelection();
-        else player.setSecondaryTextTrackSelection(mode == SubtitleSetting.SECONDARY_MODE_AUTO, selection);
+        // Recorded for selection state; the bundled AAR cannot render
+        // a secondary subtitle track on request.
+        requestedSecondarySelection = selection;
+        applySubtitleStyle();
     }
 
     @Override
     public void restoreSecondarySubtitleSelection(@Nullable TrackSelectionOverride selection) {
-        player.setSecondaryTextTrackSelection(false, selection);
+        requestedSecondarySelection = selection;
     }
 
     @Override
@@ -291,88 +338,103 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
     @Nullable
     @Override
     public SubtitleTrackInfo getSubtitleTrackInfo(TrackSelectionOverride selection) {
-        return player.getSubtitleTrackInfo(selection);
+        return null;
     }
 
     @Override
     public SubtitleTrackInfo.LiveOutput getSubtitleLiveOutput(TrackSelectionOverride selection) {
-        return player.getSubtitleLiveOutput(selection);
+        return SubtitleTrackInfo.LiveOutput.NONE;
     }
 
     @Override
     public Runnable observeSubtitleText(TrackSelectionOverride selection, Consumer<String> listener) {
-        return player.observeSubtitleText(selection, listener);
+        Player.Listener cueListener = new Player.Listener() {
+            @Override
+            public void onCues(@NonNull CueGroup cueGroup) {
+                StringBuilder text = new StringBuilder();
+                for (androidx.media3.common.text.Cue cue : cueGroup.cues) {
+                    if (cue.text == null) continue;
+                    if (text.length() > 0) text.append('\n');
+                    text.append(cue.text);
+                }
+                listener.accept(text.toString());
+            }
+        };
+        player.addListener(cueListener);
+        return () -> player.removeListener(cueListener);
     }
 
     @Override
     public long getCurrentSubtitleEndTimeUs(TrackSelectionOverride selection, String text) {
-        return player.getCurrentSubtitleEndTimeUs(selection, text);
+        return C.TIME_UNSET;
     }
 
     @Override
     public Runnable observeBitmapSubtitleOutput(TrackSelectionOverride selection, Consumer<CueGroup> listener) {
-        return player.observeBitmapSubtitleOutput(selection, listener);
+        return () -> {
+        };
     }
 
     @Nullable
     @Override
     public Uri getExternalSubtitleUri(TrackSelectionOverride selection) {
-        return player.getExternalSubtitleUri(selection);
+        return null;
     }
 
     @Override
     public void setEnding(long endingMs) {
-        player.setEndTrimDurationMs(endingMs);
+        // No end-trim in the bundled AAR; PlayerManager watches position.
     }
 
     @Override
     public boolean isEndingManaged() {
-        return player.isEndTrimManaged();
+        return false;
     }
 
     @Override
     public long getOriginalDurationMs() {
-        return player.getUntrimmedDurationMs();
+        return C.TIME_UNSET;
     }
 
     public boolean supportsAudioDecoderModes() {
-        return player.getSupportedDecoderModes(C.TRACK_TYPE_AUDIO).contains(DecoderMode.FFMPEG);
+        return false;
     }
 
     @Override
     public List<DecoderMode> getAvailableDecoderModes(@C.TrackType int trackType) {
-        return player.getAvailableDecoderModes(trackType);
+        return androidx.media3.mpvplayer.MpvDecoderMode.getSupportedModes(trackType);
     }
 
     @Override
     @Nullable
     public DecoderMode getDecoderMode(@C.TrackType int trackType) {
-        return player.getDecoderMode(trackType);
+        return com.fongmi.android.tv.setting.PlayerSetting.getDecoderMode(
+                com.fongmi.android.tv.setting.PlayerSetting.ENGINE_MPV, trackType);
     }
 
     @Override
     public void setDecoderMode(@C.TrackType int trackType, DecoderMode mode) {
-        player.setDecoderMode(trackType, mode);
+        // Persisted by PlayerManager; applied on next engine rebuild
+        // (video) via the config hardware-decode option.
     }
 
     @Override
     public List<String> getDecoderNames(@C.TrackType int trackType) {
-        return player.getMediaCodecDecoderNames(trackType);
+        return List.of();
     }
 
     @Override
     public void setPreferredDecoderName(@C.TrackType int trackType, String name) {
-        player.setPreferredDecoderName(trackType, name);
     }
 
     @Override
     public boolean canRetryAfterDecoderNameChange(@Nullable PlaybackException error, @C.TrackType int trackType) {
-        return player.canRetryAfterDecoderNameChange(error, trackType);
+        return false;
     }
 
     @Override
     public boolean canRetryAfterDecoderChange(@Nullable PlaybackException error, @C.TrackType int trackType, DecoderMode mode) {
-        return player.canRetryWithDecoderMode(error, trackType, mode);
+        return false;
     }
 
     @Override
@@ -381,7 +443,8 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
     }
 
     public static boolean supportsDrm(PlaySpec spec) {
-        return MpvPlayer.supportsDrm(MediaItemFactory.from(spec));
+        // Bundled mpv AAR has no DRM; PlayerEngineFactory routes DRM to Exo.
+        return false;
     }
 
     @Override
@@ -400,27 +463,26 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
 
     @Override
     public boolean preload(PlaySpec spec, long startPositionMs, Runnable onError) {
-        return player.prefetchFile(MediaItemFactory.from(spec), startPositionMs, spec.getEnding(), onError);
+        // No file prefetch in the bundled AAR.
+        return false;
     }
 
     @Override
     public boolean updatePreloadedStartPosition(long positionMs) {
-        return player.updatePrefetchedStartPosition(positionMs);
+        return false;
     }
 
     @Override
     public void updatePreloadedEnding(long endingMs) {
-        player.updatePrefetchedEndTrim(endingMs);
     }
 
     @Override
     public void clearPreload() {
-        player.clearFilePrefetch();
     }
 
     @Override
     public void stopForEpisodeTransition() {
-        player.stopForMediaItemTransition();
+        player.stop();
     }
 
     @Override
@@ -439,7 +501,8 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
     }
 
     private void applySecondarySubtitleMode(int mode) {
-        if (mode == SubtitleSetting.SECONDARY_MODE_DEFAULT) player.resetSecondaryTextTrackSelection();
-        else player.setSecondaryTextTrackAutoSelectionEnabled(mode == SubtitleSetting.SECONDARY_MODE_AUTO);
+        // Secondary mode is carried in MpvSubtitleOptions (buildConfig /
+        // applySubtitleStyle); nothing to toggle on the player itself.
+        if (mode == SubtitleSetting.SECONDARY_MODE_OFF) requestedSecondarySelection = null;
     }
 }

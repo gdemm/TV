@@ -4,10 +4,13 @@ import android.content.Context;
 
 import androidx.annotation.Nullable;
 import androidx.media3.common.DiscMenuController;
+import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
+import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.datasource.DataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.MediaSource;
+import androidx.media3.exoplayer.source.SideloadedSubtitleSupport;
 
 import java.util.function.Consumer;
 
@@ -78,6 +81,16 @@ public final class IsoNavigationPlayerController implements DiscMenuController {
 
     @Override
     public boolean supportsPointer() {
+        return false;
+    }
+
+    /** Public ExoPlayer adds subtitles via MediaItem configuration restart. */
+    public SideloadedSubtitleSupport getSubtitleAdditionSupport(boolean select) {
+        return SideloadedSubtitleSupport.MEDIA_ITEM_CONFIGURATION;
+    }
+
+    public boolean addSubtitleTrack(MediaItem.SubtitleConfiguration subtitle, boolean select,
+                                    Consumer<TrackSelectionOverride> onCompleted) {
         return false;
     }
 }

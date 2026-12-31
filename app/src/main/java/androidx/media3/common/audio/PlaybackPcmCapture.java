@@ -35,6 +35,28 @@ public interface PlaybackPcmCapture {
         UNSUPPORTED_OUTPUT
     }
 
+    /** Capture that always reports the native runtime unavailable. */
+    PlaybackPcmCapture UNAVAILABLE = new PlaybackPcmCapture() {
+        @Override
+        public Status getStatus() {
+            return Status.NATIVE_CAPTURE_UNAVAILABLE;
+        }
+
+        @Override
+        public boolean startCapture(Object token, Sink sink) {
+            return false;
+        }
+
+        @Override
+        public void stopCapture(Object token) {
+        }
+
+        @Override
+        public void drain(Runnable onDrained) {
+            onDrained.run();
+        }
+    };
+
     Status getStatus();
 
     /**

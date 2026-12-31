@@ -9,7 +9,7 @@ import androidx.annotation.Nullable;
 import androidx.media3.common.DolbyVisionOutputPolicy;
 import androidx.media3.common.Player;
 import androidx.media3.mpvplayer.MpvPlayer;
-import androidx.media3.mpvplayer.MpvPlayer.VideoOutputOption;
+import androidx.media3.mpvplayer.VideoOutputOption;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.DialogVideoSettingBinding;
@@ -90,7 +90,6 @@ final class VideoSettingPanel implements Player.Listener {
     void release() {
         released = true;
         if (eventSource != null) eventSource.removeListener(this);
-        if (eventSource instanceof MpvPlayer mpv) mpv.removeMotionInterpolationListener(mpvMotionListener);
         motionPanel.release();
         binding.tabGroup.clearOnButtonCheckedListeners();
         binding.tunnel.setOnCheckedChangeListener(null);
@@ -144,8 +143,7 @@ final class VideoSettingPanel implements Player.Listener {
 
     @DolbyVisionOutputPolicy.Mode
     private int getDisplayedDolbyVisionPolicy() {
-        Integer pending = eventSource instanceof MpvPlayer mpv ? mpv.getPendingDolbyVisionOutputPolicy() : null;
-        return pending == null ? OutputSetting.getDolbyVisionOutputPolicy() : pending;
+        return OutputSetting.getDolbyVisionOutputPolicy();
     }
 
     private void onTunnelChanged(CompoundButton button, boolean enabled) {
@@ -175,7 +173,6 @@ final class VideoSettingPanel implements Player.Listener {
         binding.mpvOutput.mpvGpuNext.setOnClickListener(this::onMpvGpuNextClicked);
         binding.mpvOutput.mpvVulkan.setOnClickListener(this::onMpvVulkanClicked);
         binding.mpvOutput.mpvDirectVideoOutput.setOnClickListener(this::onMpvDirectVideoOutputClicked);
-        mpv.addMotionInterpolationListener(mpvMotionListener);
     }
 
     private void updateMpvControls() {
@@ -189,7 +186,7 @@ final class VideoSettingPanel implements Player.Listener {
         if (!motionPending && isMpvOutputPreparing()) return;
         boolean gpuAvailable = isMpvOutputAvailable();
         boolean directAvailable = isMpvDirectOutputAvailable();
-        boolean switchingOutput = eventSource instanceof MpvPlayer mpv && mpv.isVideoOutputChangePending();
+        boolean switchingOutput = false;
         boolean visible = switchingOutput || gpuAvailable || directAvailable || motionPending && binding.mpvOutput.getRoot().getVisibility() == View.VISIBLE;
         binding.mpvOutput.getRoot().setVisibility(visible ? View.VISIBLE : View.GONE);
         if (!visible) return;
@@ -222,24 +219,27 @@ final class VideoSettingPanel implements Player.Listener {
         button.setClickable(canChange && !pending);
     }
 
+    // Bundled mpv AAR cannot switch video output at runtime; the
+    // persisted switches apply on the next engine rebuild and the
+    // live-switch rows stay hidden in this build.
     private boolean isMpvOutputAvailable() {
-        return !player.isReleased() && eventSource instanceof MpvPlayer mpv && mpv.canSetVideoOutput();
+        return false;
     }
 
     private boolean isMpvDirectOutputAvailable() {
-        return !player.isReleased() && eventSource instanceof MpvPlayer mpv && mpv.canSetDirectVideoOutput();
+        return false;
     }
 
     private boolean canChangeMpvOutput(VideoOutputOption option) {
-        return !player.isReleased() && eventSource instanceof MpvPlayer mpv && mpv.canSetVideoOutputOption(option);
+        return false;
     }
 
     private boolean isMpvMotionPending() {
-        return eventSource instanceof MpvPlayer mpv && mpv.isMotionInterpolationUpdatePending();
+        return false;
     }
 
     private boolean isMpvOutputPreparing() {
-        return eventSource instanceof MpvPlayer mpv && mpv.isVideoOutputPreparing();
+        return false;
     }
 
     private void onMpvGpuNextClicked(View view) {

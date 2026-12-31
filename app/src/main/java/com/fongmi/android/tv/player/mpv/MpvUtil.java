@@ -90,14 +90,11 @@ public final class MpvUtil {
     }
 
     static MpvPlayer buildPlayer(Player.Listener listener, MpvPlayerConfig config) {
-        MpvDecoderMode mode = MpvDecoderMode.fromCommonDecoderMode(PlayerSetting.getDecoderMode(PlayerSetting.ENGINE_MPV, C.TRACK_TYPE_VIDEO));
-        MpvPlayer player = new MpvPlayer.Builder(App.get()).setVideoDecoderMode(mode).setConfig(config).build();
-        player.setDecoderMode(C.TRACK_TYPE_AUDIO, PlayerSetting.getDecoderMode(PlayerSetting.ENGINE_MPV, C.TRACK_TYPE_AUDIO));
-        String audioDecoder = getPreferredDecoderName(C.TRACK_TYPE_AUDIO);
-        String videoDecoder = getPreferredDecoderName(C.TRACK_TYPE_VIDEO);
-        if (!audioDecoder.isEmpty()) player.setPreferredDecoderName(C.TRACK_TYPE_AUDIO, audioDecoder);
-        if (!videoDecoder.isEmpty()) player.setPreferredDecoderName(C.TRACK_TYPE_VIDEO, videoDecoder);
-        player.setSubtitleContentLoader(new SubtitleFileContent());
+        // Bundled mpv AAR predates per-track decoder modes, preferred
+        // decoder names and the subtitle-content loader; video decode
+        // mode is applied through the config's hardware-decode option
+        // in buildConfig, the rest degrade to mpv defaults.
+        MpvPlayer player = new MpvPlayer.Builder(App.get()).setConfig(config).build();
         player.setTrackSelectionParameters(TrackUtil.buildSelectionParameters(player.getTrackSelectionParameters().buildUpon()));
         player.addListener(listener);
         return player;
@@ -127,15 +124,28 @@ public final class MpvUtil {
         File cacheDir = Path.mpvCache();
         File defaultFontsDirectory = ExternalFont.getDirectory();
         ExternalFont.prepareAndroidFontConfig();
-        MpvPlayerConfig.Builder builder = new MpvPlayerConfig.Builder().setDefaultFontDirectories(defaultFontsDirectory, defaultFontsDirectory).addConfigDirectory(Path.mpv());
-        builder.setSecondarySubtitleAutoSelectionExclusion(subtitle -> SubtitleTranslation.isTranslated(subtitle.id));
-        builder.setAndroidSubtitleLayoutDefaults(SUBTITLE_REFERENCE_HEIGHT * SubtitleSetting.DEFAULT_TEXT_SIZE_FRACTION, SUBTITLE_BOTTOM_MARGIN);
-        MpvAndroidOptions.Builder android = new MpvAndroidOptions.Builder().setShaderCacheDirectory(cacheDir).setAudioPassthroughEnabled(OutputSetting.isAudioPassThrough()).setDolbyVisionOutputPolicy(OutputSetting.getDolbyVisionOutputPolicy());
-        android.setPreferDirectVideoOutput(OutputSetting.isMpvDirectVideoOutput());
-        builder.addAndroidPlaybackDefaults(android, gpuNext, vulkan, motionFps, vulkanSupported);
-        builder.setProxyUrl(proxyUrl);
-        builder.setEnableDolbyVisionHdr10PlusConversion(true);
-        builder.addTlsCaFileFromAsset(App.get(), ASSET_CA_FILE, Path.files(ASSET_CA_FILE)).addAndroidSubtitleOptions(App.get(), buildSubtitleOptions(font));
+        // Bundled mpv AAR config surface: no direct-video-output,
+        // motion-interpolation, secondary-subtitle exclusion or
+        // HDR10+ conversion options; those settings degrade to mpv
+        // defaults in this build.
+        MpvPlayerConfig.Builder builder = new MpvPlayerConfig.Builder()
+                .addAndroidFontConfig(defaultFontsDirectory, cacheDir)
+                .addConfigDirectory(Path.mpv());
+        builder.setDefaultHardwareDecode(switch (PlayerSetting.getDecoderMode(PlayerSetting.ENGINE_MPV, C.TRACK_TYPE_VIDEO)) {
+            case HARDWARE -> "mediacodec";
+            case SOFTWARE, FFMPEG -> "no";
+            case AUTO -> "auto";
+        });
+        MpvAndroidOptions.Builder android = new MpvAndroidOptions.Builder()
+                .setShaderCacheDirectory(cacheDir)
+                .setAudioPassthroughEnabled(OutputSetting.isAudioPassThrough())
+                .setDolbyVisionOutputPolicy(OutputSetting.getDolbyVisionOutputPolicy())
+                .setGpuNextEnabled(gpuNext)
+                .setVulkanEnabled(vulkan && vulkanSupported);
+        builder.addAndroidDefaults(android.build());
+        if (proxyUrl != null && !proxyUrl.isEmpty()) builder.addPreInitStringOption("proxy-url", proxyUrl);
+        builder.addTlsCaFileFromAsset(App.get(), ASSET_CA_FILE, Path.files(ASSET_CA_FILE))
+                .addAndroidSubtitleOptions(App.get(), buildSubtitleOptions(font));
         if (preloadSeconds > 0) builder.addDiskCacheOptions(cacheDir, preloadSeconds);
         return builder.build();
     }
@@ -150,15 +160,22 @@ public final class MpvUtil {
     }
 
     static MpvSubtitleOptions buildSubtitleOptions(@Nullable ExternalFont.Item font) {
+        // Bundled mpv AAR subtitle options: position/scale/secondary
+        // only. Bitmap brightness and per-font family/file selection
+        // are unavailable; fonts still resolve through the font
+        // config directory set in buildConfig.
         MpvSubtitleOptions.Builder builder = new MpvSubtitleOptions.Builder();
-        builder.setPosition(100.0);
-        builder.setVerticalOffset(SubtitleSetting.getPosition());
+        builder.setPosition(Math.clamp(100.0 + SubtitleSetting.getPosition(), 0.0, 100.0));
         builder.setScale(SubtitleSetting.getAppliedScale());
-        builder.setBitmapSubtitleBrightness(SubtitleSetting.getBitmapBrightness());
-        builder.setSecondarySubtitlePosition(100.0);
-        builder.setSecondaryVerticalOffset(100.0 - SubtitleSetting.getSecondaryPosition());
-        builder.setSecondaryAssStyleOverride(SubtitleSetting.isStyleForced());
-        if (font != null) builder.setFontFamily(font.familyName()).setFontFile(font.subtitleFontFile());
+        int secondaryMode = SubtitleSetting.getSecondaryMode();
+        if (secondaryMode != SubtitleSetting.SECONDARY_MODE_DEFAULT) {
+            int secondaryTrack = secondaryMode == SubtitleSetting.SECONDARY_MODE_AUTO
+                    ? MpvSubtitleOptions.SECONDARY_TRACK_AUTO
+                    : MpvSubtitleOptions.SECONDARY_TRACK_OFF;
+            builder.setSecondarySubtitle(secondaryTrack,
+                    Math.clamp(SubtitleSetting.getSecondaryPosition(), 0f, 100f),
+                    SubtitleSetting.isStyleForced());
+        }
         setCaptionStyle(builder);
         return builder.build();
     }
@@ -176,7 +193,7 @@ public final class MpvUtil {
             builder.setSystemCaptionStyle();
         } else {
             CaptionStyleCompat style = SubtitleSetting.getStyle();
-            builder.setDefaultStyle(style.foregroundColor, style.backgroundColor, style.edgeType, style.edgeColor, style.edgeWidth, style.shadowOffset);
+            builder.setCustomStyle(style.foregroundColor, style.backgroundColor, style.edgeType, style.edgeColor, style.edgeWidth, style.shadowOffset);
         }
     }
 }

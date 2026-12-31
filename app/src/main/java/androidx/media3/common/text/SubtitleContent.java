@@ -1,7 +1,12 @@
 package androidx.media3.common.text;
 
-import androidx.media3.common.C;
+import android.net.Uri;
 
+import androidx.media3.common.C;
+import androidx.media3.common.Format;
+import androidx.media3.common.MediaItem;
+
+import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -22,6 +27,11 @@ import java.util.function.Predicate;
  * UNSUPPORTED, PARTIAL, TRUNCATED.
  */
 public final class SubtitleContent {
+
+    /** Loads whole-track subtitle content for one sidecar file. */
+    public interface Loader {
+        SubtitleContent load(MediaItem item, Uri uri, Format format) throws IOException;
+    }
 
     public enum State {
         COMPLETE,

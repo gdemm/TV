@@ -48,8 +48,9 @@ public final class MpvScriptSession {
     MpvScriptSession(MpvPlayer player, List<MpvScripts.Item> items) {
         this.player = player;
         this.handler = new Handler(player.getApplicationLooper());
-        player.setLogListener(LOG_LEVEL_ERROR, this::onLogMessage);
-        player.addScriptDataListener(scriptDataListener);
+        // Bundled mpv AAR has no script client/log/data APIs; scripts
+        // report unavailable instead of running (see reloadStartupScripts
+        // and createRunner).
         reload(items, true, null);
     }
 
@@ -84,8 +85,6 @@ public final class MpvScriptSession {
         for (Runner runner : runners.values()) runner.release();
         runners.clear();
         statuses.clear();
-        player.removeScriptDataListener(scriptDataListener);
-        player.setLogListener(LOG_LEVEL_ERROR, null);
     }
 
     void reload(List<MpvScripts.Item> items, boolean reloadStartupScripts, String reloadButtonId) {
@@ -116,11 +115,11 @@ public final class MpvScriptSession {
 
     private void reloadStartupScripts(List<MpvScripts.Item> items) {
         clearStartupState();
-        long generation = startupGeneration;
-        String scriptGeneration = Long.toString(generation);
-        Map<File, MpvScripts.Item> scripts = new LinkedHashMap<>();
-        for (MpvScripts.Item item : items) if (item.automatic && item.enabled) prepareStartupScript(item, scriptGeneration, scripts);
-        player.setStartupScripts(new ArrayList<>(scripts.keySet()), (file, success) -> onStartupLoadResult(generation, scripts.get(file), success));
+        for (MpvScripts.Item item : items) {
+            if (item.automatic && item.enabled) {
+                updateStatus(item, State.ERROR, ResUtil.getString(R.string.mpv_script_unavailable));
+            }
+        }
     }
 
     private void clearStartupState() {
@@ -171,18 +170,9 @@ public final class MpvScriptSession {
     }
 
     private Runner createRunner(MpvScripts.Item item) {
-        Runner runner = new Runner(item, Long.toString(++actionGeneration));
-        runners.put(item.id, runner);
-        try {
-            File runnerFile = MpvScripts.prepareRunner(item, runner.generation);
-            runner.script = player.openScript(runnerFile.getAbsolutePath(), runner, runner::onLoadFailed);
-            if (runner.script != null) return runner;
-        } catch (IOException e) {
-            releaseRunner(runner);
-            updateStatus(item, State.ERROR, e.getMessage());
-            return null;
-        }
-        releaseRunner(runner);
+        // No script client in the bundled mpv AAR; run() returning
+        // false makes the UI show the unavailable message.
+        updateStatus(item, State.ERROR, ResUtil.getString(R.string.mpv_script_unavailable));
         return null;
     }
 
@@ -197,36 +187,15 @@ public final class MpvScriptSession {
     }
 
     Status status(String id) {
-        MpvScripts.Item item = startupScripts.get(id);
-        Status previous = statuses.get(id);
-        if (item != null && (previous == null || previous.state == State.LOADING)) {
-            JSONObject data = startupData(item);
-            if (data != null) {
-                State state = switch (data.optString("state")) {
-                    case "loaded" -> State.LOADED;
-                    case "error" -> State.ERROR;
-                    default -> State.LOADING;
-                };
-                updateStatus(item, state, data.optString("message"));
-            }
-        }
         return statuses.get(id);
     }
 
     private JSONObject startupData(MpvScripts.Item item) {
-        String value = player.getScriptData(item.statusKey());
-        if (value == null) return null;
-        try {
-            JSONObject data = new JSONObject(value);
-            return data.optString("generation").equals(Long.toString(startupGeneration)) ? data : null;
-        } catch (JSONException e) {
-            updateStatus(item, State.ERROR, e.getMessage());
-            return null;
-        }
+        return null;
     }
 
     List<String> bindings() throws JSONException {
-        return player.getScriptBindings().stream().filter(name -> !name.matches("tv_[a-f0-9]{32}/run")).toList();
+        return List.of();
     }
 
     private void updateStatus(MpvScripts.Item item, State state, String error) {
@@ -307,7 +276,7 @@ public final class MpvScriptSession {
         }
 
         private JSONObject readStatus() throws JSONException {
-            String value = player.getScriptData(item.statusKey());
+            String value = null;
             JSONObject status = value == null ? null : new JSONObject(value);
             return status != null && !generation.equals(status.optString("generation")) ? null : status;
         }
@@ -333,7 +302,7 @@ public final class MpvScriptSession {
                 return;
             }
             completed = status.getInt("completed");
-            if (!player.runScriptBinding(item.binding())) {
+            if (true) {
                 cancelPending();
                 updateStatus(item, State.ERROR, ResUtil.getString(R.string.mpv_script_unavailable));
                 Notify.show(R.string.mpv_script_unavailable);

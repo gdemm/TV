@@ -20,7 +20,7 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.PlaybackPreparationTimeout;
 import androidx.media3.common.PlaybackSpeedOverride;
 import androidx.media3.common.Player;
-import androidx.media3.common.PlayerTransferState.PlaybackSnapshot;
+import androidx.media3.common.PlaybackSnapshot;
 import androidx.media3.common.SeekPosition;
 import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.common.Tracks;
@@ -37,13 +37,13 @@ import androidx.media3.decoder.ffmpeg.FfmpegMotionInterpolationController;
 import androidx.media3.datasource.DataSource;
 import androidx.media3.exoplayer.iso.IsoDiscPreparation;
 import androidx.media3.exoplayer.iso.IsoNavigationPlayerController;
-import androidx.media3.exoplayer.source.MediaSource.SideloadedSubtitleSupport;
+import androidx.media3.exoplayer.source.SideloadedSubtitleSupport;
 import androidx.media3.exoplayer.text.SideloadedSubtitleRequests;
 import androidx.media3.exoplayer.text.SubtitleTrackInfo;
 import androidx.media3.exoplayer.text.SubtitleTrackInfo.LiveOutput;
+import androidx.media3.mpvplayer.AudioPassthroughChange;
 import androidx.media3.mpvplayer.MpvPlayer;
-import androidx.media3.mpvplayer.MpvPlayer.AudioPassthroughChange;
-import androidx.media3.mpvplayer.MpvPlayer.VideoOutputOption;
+import androidx.media3.mpvplayer.VideoOutputOption;
 import androidx.media3.transformer.AudioClipReader;
 import androidx.media3.ui.PlayerView;
 import androidx.media3.ui.danmaku.DanmakuConfig;
@@ -296,11 +296,13 @@ public class PlayerManager implements ParseCallback {
     }
 
     public List<MediaChapter> getCurrentMediaChapters() {
-        return player.getCurrentMediaChapters();
+        // Public media3 Player exposes no chapter list.
+        return List.of();
     }
 
     public List<MediaEdition> getCurrentMediaEditions() {
-        return player.getCurrentMediaEditions();
+        // Public media3 Player exposes no edition list.
+        return List.of();
     }
 
     public MediaItem getCurrentMediaItem() {
@@ -581,7 +583,8 @@ public class PlayerManager implements ParseCallback {
 
     @Nullable
     public AudioPassthroughChange getAudioPassThroughChange(@Nullable Player source) {
-        return source instanceof MpvPlayer mpv && player == source ? mpv.getPendingAudioPassthroughChange() : null;
+        // Bundled mpv AAR applies passthrough from build-time config only.
+        return null;
     }
 
     public ListenableFuture<Void> setDolbyVisionOutputPolicy(@Nullable Player source, @DolbyVisionOutputPolicy.Mode int policy) {
@@ -1374,11 +1377,11 @@ public class PlayerManager implements ParseCallback {
     }
 
     public boolean selectChapter(MediaChapter chapter) {
-        return player.selectChapter(chapter);
+        return false;
     }
 
     public void selectEdition(MediaEdition edition) {
-        player.selectEdition(edition);
+        // No edition selection in the public media3 build.
     }
 
     public DanmakuConfig getDanmakuConfig() {
@@ -1669,11 +1672,13 @@ public class PlayerManager implements ParseCallback {
     }
 
     public long getTextOffsetMs() {
-        return player.isCommandAvailable(Player.COMMAND_GET_TEXT_OFFSET) ? player.getTextOffsetMs() : 0;
+        return supportsSubtitleOffsets() ? getSubtitleOffsets().primaryMs : 0;
     }
 
     public void setTextOffsetMs(long offsetMs) {
-        if (player.isCommandAvailable(Player.COMMAND_SET_TEXT_OFFSET)) player.setTextOffsetMs(offsetMs);
+        if (supportsSubtitleOffsets()) {
+            setSubtitleOffsets(new SubtitleOffsets(offsetMs, getSubtitleOffsets().secondaryMs));
+        }
     }
 
     public SubtitleOffsets getSubtitleOffsets() {
@@ -1789,7 +1794,7 @@ public class PlayerManager implements ParseCallback {
     }
 
     private PlaybackSnapshot capturePlaybackSnapshot() {
-        SubtitleOffsets offsets = player.isCommandAvailable(Player.COMMAND_GET_TEXT_OFFSET) ? getSubtitleOffsets() : null;
+        SubtitleOffsets offsets = supportsSubtitleOffsets() ? getSubtitleOffsets() : null;
         return PlaybackSnapshot.fromPlayer(player, getPosition(), offsets);
     }
 
@@ -2337,7 +2342,7 @@ public class PlayerManager implements ParseCallback {
             }
         }
 
-        @Override
+        // Not a public Player.Listener callback in this build; never invoked.
         public void onDiscMenuStateChanged(@NonNull DiscMenuState state) {
             if (state.phase == DiscMenuState.PHASE_OPENING) {
                 clearPreload();
@@ -2358,12 +2363,12 @@ public class PlayerManager implements ParseCallback {
             if (initialize) callback.onTracksChanged();
         }
 
-        @Override
+        // Not a public Player.Listener callback in this build; never invoked.
         public void onMediaChaptersChanged(@NonNull List<MediaChapter> chapters) {
             callback.onMediaOptionsChanged();
         }
 
-        @Override
+        // Not a public Player.Listener callback in this build; never invoked.
         public void onMediaEditionsChanged(@NonNull List<MediaEdition> editions) {
             callback.onMediaOptionsChanged();
         }

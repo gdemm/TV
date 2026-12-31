@@ -22,6 +22,11 @@ public final class BdjRuntime {
     private BdjRuntime() {
     }
 
+    /** Implemented by the Application to name the BD-J runtime package. */
+    public interface Provider {
+        String getBdjRuntimePackageName();
+    }
+
     public static final class Status {
 
         public final boolean available;

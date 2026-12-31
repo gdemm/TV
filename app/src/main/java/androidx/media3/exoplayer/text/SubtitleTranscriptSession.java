@@ -52,8 +52,7 @@ import java.util.concurrent.Executors;
 public final class SubtitleTranscriptSession implements AutoCloseable {
 
     /** Whole-track subtitle content loader (see class doc). */
-    public interface Loader {
-        SubtitleContent load(MediaItem item, Uri uri, Format format) throws IOException;
+    public interface Loader extends SubtitleContent.Loader {
     }
 
     private static final int MAX_TRANSCRIPTS = 4;
@@ -69,7 +68,7 @@ public final class SubtitleTranscriptSession implements AutoCloseable {
     @Nullable
     private Player player;
     @Nullable
-    private Loader loader;
+    private SubtitleContent.Loader loader;
     @Nullable
     private MediaItem preloadMediaItem;
     @Nullable
@@ -84,7 +83,7 @@ public final class SubtitleTranscriptSession implements AutoCloseable {
         this.player = player;
     }
 
-    public synchronized void setLoader(@Nullable Loader loader) {
+    public synchronized void setLoader(@Nullable SubtitleContent.Loader loader) {
         this.loader = loader;
     }
 
@@ -191,7 +190,7 @@ public final class SubtitleTranscriptSession implements AutoCloseable {
 
     private void loadContent(String key, @Nullable MediaItem item,
                              MediaItem.SubtitleConfiguration external, Format format) {
-        Loader currentLoader;
+        SubtitleContent.Loader currentLoader;
         synchronized (this) {
             currentLoader = loader;
         }

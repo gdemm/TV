@@ -3,11 +3,17 @@ package androidx.media3.exoplayer.libass;
 import androidx.annotation.Nullable;
 import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
+import androidx.media3.datasource.DataSource;
 import androidx.media3.exoplayer.Renderer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.exoplayer.source.MediaSource;
 import androidx.media3.exoplayer.text.SubtitleTranscript;
 import androidx.media3.exoplayer.text.SubtitleTranscriptParserFactory;
+import androidx.media3.exoplayer.text.SubtitleTranscriptSession;
 import androidx.media3.extractor.ExtractorsFactory;
 import androidx.media3.extractor.text.SubtitleParser;
+
+import java.util.function.Function;
 
 /**
  * Compatibility shim: libass playback session without native libass.
@@ -98,6 +104,37 @@ public final class LibassPlaybackSession implements AutoCloseable {
                                                           SubtitleTranscript transcript) {
         return new MediaComponents(extractorsFactory,
                 new SubtitleTranscriptParserFactory(transcript), transcript);
+    }
+
+    /**
+     * Factories handed to the caller's source creator. Without libass
+     * this is a plain DefaultMediaSourceFactory wired with the
+     * transcript-capturing subtitle parser factory, so sidecar
+     * subtitles parse with public media3 behavior and cues are still
+     * captured for the content panel / translation timing.
+     */
+    public interface SourceFactory {
+        DefaultMediaSourceFactory create(DataSource.Factory dataSourceFactory);
+    }
+
+    /**
+     * Creates the media source for one item: builds the transcript,
+     * lets the caller create the configured source from
+     * {@link SourceFactory}, then binds the transcript to the session
+     * so subtitle content lookups find it.
+     */
+    public MediaSource createMediaSource(MediaItem mediaItem,
+                                         ExtractorsFactory extractorsFactory,
+                                         SubtitleTranscriptSession subtitleTranscriptSession,
+                                         Function<SourceFactory, MediaSource> sourceCreator) {
+        SubtitleTranscript transcript = new SubtitleTranscript(mediaItem);
+        MediaComponents components = createMediaComponentsForSource(extractorsFactory, transcript);
+        SourceFactory factories = dataSourceFactory -> new DefaultMediaSourceFactory(
+                dataSourceFactory, components.extractorsFactory, components.subtitleParserFactory);
+        MediaSource source = sourceCreator.apply(factories);
+        return subtitleTranscriptSession == null
+                ? source
+                : subtitleTranscriptSession.bindToSource(source, transcript);
     }
 
     /**

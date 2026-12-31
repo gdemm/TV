@@ -33,7 +33,7 @@ import androidx.media3.exoplayer.audio.CapturingAudioProcessor;
 import androidx.media3.exoplayer.iso.IsoDiscPreparation;
 import androidx.media3.exoplayer.iso.IsoNavigationPlayerController;
 import androidx.media3.exoplayer.source.MediaSource;
-import androidx.media3.exoplayer.source.MediaSource.SideloadedSubtitleSupport;
+import androidx.media3.exoplayer.source.SideloadedSubtitleSupport;
 import androidx.media3.exoplayer.source.preload.PreloadedMediaItemQueue;
 import androidx.media3.exoplayer.text.SubtitleTrackInfo;
 import androidx.media3.exoplayer.util.EventLogger;
@@ -345,7 +345,7 @@ public class ExoPlayerEngine implements PlayerEngine, AnalyticsListener {
 
     @Override
     public void cancelPendingSubtitleSelection() {
-        player.cancelPendingSideloadedSubtitleSelection();
+        // Public ExoPlayer has no pending sideloaded-subtitle selection.
     }
 
     @Override

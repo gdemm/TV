@@ -79,6 +79,6 @@ final class ExoSubtitleController {
 
     private void applySecondarySubtitleStyle(SubtitleView subtitleView) {
         SubtitleSetting.applyStyle(subtitleView);
-        subtitleView.setBottomPosition(SubtitleSetting.getBottomPosition(true));
+        subtitleView.setBottomPaddingFraction(Math.clamp(0.04f + SubtitleSetting.getBottomPosition(true), 0f, 0.9f));
     }
 }
