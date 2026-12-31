@@ -34,9 +34,17 @@ jobs:
           distribution: "temurin"
 
       - name: Set up Android SDK 37
-        uses: android-actions/setup-android@v3
-        with:
-          packages: "platform-tools platforms;android-37 build-tools;37.0.0"
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools" || true
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          if [ ! -d "$ANDROID_HOME/platforms/android-37" ]; then
+            "$SDKMANAGER" "platforms;android-37" || "$SDKMANAGER" "platforms;android-37.0"
+          fi
+          if [ ! -d "$ANDROID_HOME/build-tools/37.0.0" ]; then
+            "$SDKMANAGER" "build-tools;37.0.0"
+          fi
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -74,7 +82,7 @@ jobs:
           echo "APK=$APK" >> "$GITHUB_ENV"
           ls -lh "$APK"
           sha256sum "$APK" | tee apk.sha256
-          BT="$ANDROID_HOME/build-tools/37.0.0"
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           "$BT/aapt2" dump badging "$APK" | head -5
           "$BT/apksigner" verify --print-certs "$APK" | head -5
           echo "--- native libs (method: Stored/Defl:N) ---"
