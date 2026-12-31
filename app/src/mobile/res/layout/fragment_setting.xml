@@ -98,6 +98,7 @@
                     android:layout_marginEnd="12dp"
                     android:layout_weight="1"
                     android:background="@drawable/shape_item"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal">
 
                     <com.google.android.material.textview.MaterialTextView
@@ -110,14 +111,22 @@
 
                     <com.google.android.material.textview.MaterialTextView
                         android:id="@+id/liveUrl"
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:ellipsize="middle"
                         android:gravity="end"
                         android:singleLine="true"
                         android:textColor="@color/white"
                         android:textSize="16sp"
                         tools:text="https://" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/liveTab"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:contentDescription="@string/setting_live_tab" />
 
                 </androidx.appcompat.widget.LinearLayoutCompat>
 

@@ -1,0 +1,102 @@
+name: Build mobile (bf coexist)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [fongmi]
+    paths:
+      - "app/**"
+      - "catvod/**"
+      - "buildSrc/**"
+      - "gradle/**"
+      - "build.gradle"
+      - "settings.gradle"
+      - "gradle.properties"
+      - ".github/workflows/build-mobile.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-mobile
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+
+      - name: Set up Android SDK 37
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-37 build-tools;37.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Write signing config
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$STORE_PASSWORD" ]; then
+            echo "::error::signing secrets not configured"
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fongmi-bf.p12"
+          chmod 600 "$RUNNER_TEMP/fongmi-bf.p12"
+          {
+            echo "sdk.dir=$ANDROID_HOME"
+            echo "storeFile=$RUNNER_TEMP/fongmi-bf.p12"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storePassword=$STORE_PASSWORD"
+          } > local.properties
+
+      - name: Build mobile release (arm64, R8)
+        run: ./gradlew :app:assembleMobileRelease --console=plain
+
+      - name: Verify APK
+        run: |
+          APK=$(find app/build/outputs/apk -name 'mobile-arm64_v8a.apk' | head -1)
+          if [ -z "$APK" ]; then
+            echo "::error::mobile-arm64_v8a.apk not found"
+            find app/build/outputs -name '*.apk' || true
+            exit 1
+          fi
+          echo "APK=$APK" >> "$GITHUB_ENV"
+          ls -lh "$APK"
+          sha256sum "$APK" | tee apk.sha256
+          BT="$ANDROID_HOME/build-tools/37.0.0"
+          "$BT/aapt2" dump badging "$APK" | head -5
+          "$BT/apksigner" verify --print-certs "$APK" | head -5
+          echo "--- native libs (method: Stored/Defl:N) ---"
+          unzip -lv "$APK" | grep -E '\.so$' | head -30 || true
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-arm64_v8a
+          path: |
+            ${{ env.APK }}
+            apk.sha256
+
+      - name: Publish release v5.9.10
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp "$APK" mobile-arm64_v8a.apk
+          NOTES=$(printf '# 手机版 5.9.10\n- 共存版：包名 com.fongmi.android.tv.bf，应用名 FongMi共存版，可与原版共存\n- 设置直播行新增开关，控制底部直播入口显示（默认开）\n- arm64，R8 压缩，自有签名\n')
+          if gh release view v5.9.10 >/dev/null 2>&1; then
+            gh release upload v5.9.10 mobile-arm64_v8a.apk --clobber
+          else
+            gh release create v5.9.10 mobile-arm64_v8a.apk --title "FongMi共存版 5.9.10" --notes "$NOTES"
+          fi
+          gh release view v5.9.10 --json url,assets --jq '.url, (.assets[] | .name + " " + (.size|tostring))'

@@ -129,6 +129,14 @@ public class Setting {
         Prefers.put("adblock", adblock);
     }
 
+    public static boolean isLiveTab() {
+        return Prefers.getBoolean("live_tab", true);
+    }
+
+    public static void putLiveTab(boolean liveTab) {
+        Prefers.put("live_tab", liveTab);
+    }
+
     public static boolean isZhuyin() {
         return Prefers.getBoolean("zhuyin");
     }
