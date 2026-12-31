@@ -69,7 +69,9 @@ jobs:
           } > local.properties
 
       - name: Build mobile release (arm64, R8)
-        run: ./gradlew :app:assembleMobileRelease --console=plain
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleMobileRelease --console=plain
 
       - name: Verify APK
         run: |
