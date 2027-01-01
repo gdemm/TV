@@ -58,9 +58,8 @@ final class DrmLicenseCallback implements MediaDrmCallback {
         if (config == null) return DrmSessionManager.DRM_UNSUPPORTED;
         return new DefaultDrmSessionManager.Builder()
                 .setUuidAndExoMediaDrmProvider(config.scheme, FrameworkMediaDrm.DEFAULT_PROVIDER)
-                .setMediaDrmCallback(new DrmLicenseCallback(config, drm))
                 .setMultiSession(config.multiSession)
-                .build();
+                .build(new DrmLicenseCallback(config, drm));
     }
 
     private static DataSpec checkOrigin(HttpUrl endpoint, DataSpec spec) throws IOException {
