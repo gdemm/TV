@@ -37,6 +37,7 @@ import com.fongmi.android.tv.player.media.MediaItemFactory;
 import com.fongmi.android.tv.player.media.PlaySpec;
 import com.fongmi.android.tv.server.LogSession;
 import com.fongmi.android.tv.setting.OutputSetting;
+import com.fongmi.android.tv.setting.OutputSetting.Anime4kMode;
 import com.fongmi.android.tv.setting.SubtitleSetting;
 import com.fongmi.android.tv.utils.UrlUtil;
 import com.google.common.util.concurrent.Futures;
@@ -55,6 +56,7 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
     private final MpvErrorMessageProvider provider;
     private final MpvPlayerEffect effect;
     private final MpvScriptSession scripts;
+    private final MpvAnime4k anime4k;
     private final MpvPlayer player;
     private final AudioSubtitleTranslation audioTranslation;
     private final String proxyUrl;
@@ -95,6 +97,7 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
         // and realtime audio translation reports PCM unavailable.
         this.audioTranslation = new AudioSubtitleTranslation(player, new BufferedPlaybackPcmCapture(PlaybackPcmCapture.UNAVAILABLE), translationSocket, this::getAudioTranslationOutputError);
         this.scripts = new MpvScriptSession(player, scriptItems);
+        this.anime4k = new MpvAnime4k(player);
         this.provider = new MpvErrorMessageProvider();
         this.effect = new MpvPlayerEffect(player);
         this.player.setAudioOutputListener(this::onAudioOutputChanged);
@@ -161,6 +164,15 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
         effect.applyVideoEffect();
     }
 
+    public ListenableFuture<Void> setAnime4k(Anime4kMode mode) {
+        return anime4k.setMode(mode);
+    }
+
+    @Nullable
+    public ListenableFuture<Void> getAnime4kChange() {
+        return anime4k.getChange();
+    }
+
     @Override
     public Player getPlayer() {
         return player;
@@ -213,6 +225,7 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
         audioTranslation.stop();
         LogSession.get().removeListener(logListener);
         App.removeCallbacks(updateLog);
+        anime4k.release();
         scripts.release();
         player.removeListener(this);
         player.setAudioOutputListener(null);
@@ -396,9 +409,6 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
         return C.TIME_UNSET;
     }
 
-    public boolean supportsAudioDecoderModes() {
-        return false;
-    }
 
     @Override
     public List<DecoderMode> getAvailableDecoderModes(@C.TrackType int trackType) {
@@ -440,6 +450,7 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
     @Override
     public void onTracksChanged(@NonNull Tracks tracks) {
         effect.applyVideoEffect();
+        if (tracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) anime4k.restore();
     }
 
     public static boolean supportsDrm(PlaySpec spec) {

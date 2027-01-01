@@ -195,6 +195,7 @@ public final class MpvScriptSession {
     }
 
     List<String> bindings() throws JSONException {
+        // Bundled mpv AAR has no getScriptBindings API.
         return List.of();
     }
 

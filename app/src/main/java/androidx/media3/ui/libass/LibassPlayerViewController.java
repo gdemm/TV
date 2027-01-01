@@ -88,6 +88,23 @@ public final class LibassPlayerViewController implements AutoCloseable {
         return session.isAvailable();
     }
 
+    /** Draggable subtitle surface from the private variant. */
+    public interface SubtitleDragTarget {
+        boolean isCurrent();
+
+        boolean isSecondary();
+
+        float getBottomPosition(float deltaY);
+
+        void setBottomPosition(float bottomPosition);
+    }
+
+    /** No native libass rendering, so subtitles are not draggable. */
+    @Nullable
+    public SubtitleDragTarget getSubtitleDragTarget(PlayerView view, float x, float y, float reach) {
+        return null;
+    }
+
     /**
      * Attaches the secondary subtitle overlay to {@code playerView}
      * (or detaches when null / rebinding to another view) and

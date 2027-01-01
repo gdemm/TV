@@ -167,4 +167,24 @@ public class FfmpegMotionRenderersFactory extends DefaultRenderersFactory {
     public void experimentalSetEnableDolbyVisionP7Fel(boolean enabled) {
         this.dolbyVisionP7Fel = enabled;
     }
+
+    private boolean vulkanEnabled;
+    private boolean enableOpenGlSdrOutput;
+
+    /** Stored only: public renderers have no Vulkan/OpenGL-SDR switch. */
+    public void setVulkanEnabled(boolean vulkanEnabled) {
+        this.vulkanEnabled = vulkanEnabled;
+    }
+
+    public boolean isVulkanEnabled() {
+        return vulkanEnabled;
+    }
+
+    public void setEnableOpenGlSdrOutput(boolean enableOpenGlSdrOutput) {
+        this.enableOpenGlSdrOutput = enableOpenGlSdrOutput;
+    }
+
+    public boolean isEnableOpenGlSdrOutput() {
+        return enableOpenGlSdrOutput;
+    }
 }

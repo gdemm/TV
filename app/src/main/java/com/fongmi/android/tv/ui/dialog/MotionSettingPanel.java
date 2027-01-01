@@ -33,6 +33,7 @@ final class MotionSettingPanel {
     private final Runnable motionListener = this::updateMotion;
     @Nullable private Integer pendingFps;
     private boolean released;
+    private boolean resetting;
 
     MotionSettingPanel(ViewMotionSettingBinding binding, @Nullable Player eventSource, @Nullable FfmpegMotionInterpolationController exo) {
         this.binding = binding;
@@ -92,13 +93,38 @@ final class MotionSettingPanel {
 
     void updateMotion() {
         if (released || !hasController()) return;
-        if (isUpdatePending()) {
-            if (pendingFps != null) checkOption(getOptionIndex(pendingFps));
-            else if (binding.motionGroup.getCheckedChipId() == View.NO_ID) checkOption(getOptionIndex(getTargetFps()));
-            for (Chip option : options) option.setClickable(false);
+        boolean visible = OutputSetting.isMpvVulkan();
+        binding.getRoot().setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (!visible) {
+            checkOption(0);
+            updateStatus("");
             return;
         }
+        if (isMpvDirectOutput()) {
+            updateDirectOutputMotion();
+            return;
+        }
+        if (resetting || isUpdatePending()) {
+            if (pendingFps != null) checkOption(getOptionIndex(pendingFps));
+            else if (binding.motionGroup.getCheckedChipId() == View.NO_ID) checkOption(getOptionIndex(getTargetFps()));
+            for (Chip option : options) {
+                option.setClickable(false);
+                DialogActions.setActionFocusable(option, option.hasFocus());
+            }
+            return;
+        }
+        // Bundled mpv AAR has no motion interpolation; Exo-only panel.
         updateExoMotion();
+    }
+
+    private void updateDirectOutputMotion() {
+        checkOption(0);
+        boolean canChange = !resetting && !isUpdatePending();
+        for (int i = 0; i < options.length; i++) {
+            DialogActions.setActionEnabled(options[i], i == 0);
+            options[i].setClickable(i == 0 && canChange);
+        }
+        updateStatus("");
     }
 
     private void updateExoMotion() {
@@ -110,10 +136,15 @@ final class MotionSettingPanel {
         for (int i = 0; i < options.length; i++) {
             boolean enabled = exo.canSetTargetFps(OutputSetting.getMotionFps(i));
             if (support != FormatSupport.UNKNOWN) options[i].setEnabled(enabled);
-            options[i].setClickable(enabled);
+            setOptionClickable(options[i], enabled);
         }
         if (support != FormatSupport.SUPPORTED || output == OutputState.SWITCHING || output == OutputState.INACTIVE) updateStatus("");
         else updateStatus(index < 0 ? formatRate(fps) : "");
+    }
+
+    private void setOptionClickable(Chip option, boolean clickable) {
+        option.setClickable(clickable);
+        DialogActions.setActionFocusable(option, clickable);
     }
 
     private void checkOption(int index) {
@@ -133,12 +164,17 @@ final class MotionSettingPanel {
     }
 
     private boolean canChangeMotion(int fps) {
-        if (released || isUpdatePending()) return false;
+        if (released || resetting || isUpdatePending() || !OutputSetting.isMpvVulkan()) return false;
         return exo != null && exo.canSetTargetFps(fps);
     }
 
-    private boolean isUpdatePending() {
+    boolean isUpdatePending() {
         return pendingFps != null || (exo != null && exo.isUpdatePending());
+    }
+
+    void setResetting(boolean resetting) {
+        this.resetting = resetting;
+        updateMotion();
     }
 
     private int getTargetFps() {
@@ -147,6 +183,11 @@ final class MotionSettingPanel {
 
     private String formatRate(int fps) {
         return ResUtil.getString(R.string.player_motion_fps, fps);
+    }
+
+    private boolean isMpvDirectOutput() {
+        // Bundled mpv AAR cannot report direct-output video effects.
+        return false;
     }
 
 
