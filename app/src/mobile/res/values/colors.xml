@@ -14,4 +14,5 @@
     <color name="a_green">#14624E</color>
     <color name="a_green_soft">#D9E9E2</color>
     <color name="a_scrim">#F2FBFBFA</color>
+    <color name="a_icon_bg">#DFF2F7</color>
 </resources>
