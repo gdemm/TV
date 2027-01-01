@@ -123,6 +123,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
             Setting.putLiveTab(isChecked);
             getRoot().setNavigation();
         });
+        mBinding.liveTabRow.setOnClickListener(view -> mBinding.liveTab.toggle());
         mBinding.wall.setOnClickListener(this::onWall);
         mBinding.size.setOnClickListener(this::setSize);
         mBinding.cache.setOnClickListener(this::onCache);

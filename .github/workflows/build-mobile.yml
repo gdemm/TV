@@ -120,15 +120,15 @@ jobs:
             ${{ env.APK }}
             apk.sha256
 
-      - name: Publish release v5.9.10
+      - name: Publish release v5.9.11
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cp "$APK" mobile-arm64_v8a.apk
-          NOTES=$(printf '# 手机版 5.9.10\n- 共存版：包名 com.fongmi.android.tv.bf，应用名 FongMi共存版，可与原版共存\n- 设置直播行新增开关，控制底部直播入口显示（默认开）\n- arm64，R8 压缩，自有签名\n')
-          if gh release view v5.9.10 >/dev/null 2>&1; then
-            gh release upload v5.9.10 mobile-arm64_v8a.apk --clobber
+          NOTES=$(printf '# 手机版 5.9.11\n- 共存版：包名 com.fongmi.android.tv.bf，应用名 FongMi共存版，可与原版共存\n- 直播入口开关单独一行（壁纸行下方），控制底部直播入口显示（默认开）；直播行恢复原样，地址框可点\n- arm64，R8 压缩，自有签名\n')
+          if gh release view v5.9.11 >/dev/null 2>&1; then
+            gh release upload v5.9.11 mobile-arm64_v8a.apk --clobber
           else
-            gh release create v5.9.10 mobile-arm64_v8a.apk --title "FongMi共存版 5.9.10" --notes "$NOTES"
+            gh release create v5.9.11 mobile-arm64_v8a.apk --title "FongMi共存版 5.9.11" --notes "$NOTES"
           fi
-          gh release view v5.9.10 --json url,assets --jq '.url, (.assets[] | .name + " " + (.size|tostring))'
+          gh release view v5.9.11 --json url,assets --jq '.url, (.assets[] | .name + " " + (.size|tostring))'
