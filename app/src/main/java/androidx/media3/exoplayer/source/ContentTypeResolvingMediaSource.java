@@ -810,4 +810,14 @@ public final class ContentTypeResolvingMediaSource extends WrappingMediaSource {
     public static DataSource.Factory withManifestReuse(DataSource.Factory upstream) {
         return upstream;
     }
+
+    /** Header/cache-aware variant from upstream 6.0; same degradation. */
+    public static DataSource.Factory withManifestReuse(
+            DataSource.Factory upstream,
+            Map<String, String> headers,
+            Map<String, String> manifestHeaders,
+            androidx.media3.datasource.cache.Cache cache,
+            androidx.media3.datasource.cache.CacheKeyFactory cacheKeyFactory) {
+        return upstream;
+    }
 }

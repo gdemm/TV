@@ -18,7 +18,10 @@ import androidx.media3.common.util.Util;
 
 import java.util.Formatter;
 import java.util.Locale;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 /**
  * Compatibility shim: seek bar row (position text + {@link TimeBar} +
@@ -187,6 +190,22 @@ public class PlayerSeekView extends FrameLayout {
      */
     public void setDisplayedDurationSupplier(@Nullable LongSupplier durationSupplier) {
         setDurationSupplier(durationSupplier);
+    }
+
+    /**
+     * Scrub-preview (thumbnail/scrubbing-mode) hooks from the private
+     * variant. This shim has no preview surface, so the suppliers are
+     * accepted and dropped and no preview ever starts.
+     */
+    public void setScrubPreview(@Nullable Supplier<Player> playerSupplier,
+                                @Nullable Function<Player, Consumer<Boolean>> modeSupplier) {
+    }
+
+    public long getScrubPreviewStartPosition() {
+        return C.TIME_UNSET;
+    }
+
+    public void cancelScrubPreview() {
     }
 
     /** Registers scrub callbacks; see {@link ScrubListener}. */

@@ -27,6 +27,10 @@ import java.util.function.LongConsumer;
 
 final class DanmakuSettingPanel {
 
+    // Bundled danmaku AAR predates COLOR_MODE_BOXED; local bit, stored
+    // in the same mask but not rendered by this build.
+    private static final int COLOR_MODE_BOXED = 1 << 16;
+
     private final DialogDanmakuSettingBinding binding;
     private final PlayerManager player;
     private final ExternalFontSelector fontSelector;
@@ -250,7 +254,7 @@ final class DanmakuSettingPanel {
         appearance.colorDefault.setChecked(mask == 0);
         appearance.colorColorful.setChecked((mask & DanmakuConfig.COLOR_MODE_COLORFUL) != 0);
         appearance.colorGradient.setChecked((mask & DanmakuConfig.COLOR_MODE_GRADIENT) != 0);
-        appearance.colorBoxed.setChecked((mask & DanmakuConfig.COLOR_MODE_BOXED) != 0);
+        appearance.colorBoxed.setChecked((mask & COLOR_MODE_BOXED) != 0);
         appearance.colorOverrideHint.setVisibility(mask == 0 ? View.GONE : View.VISIBLE);
     }
 
@@ -260,7 +264,7 @@ final class DanmakuSettingPanel {
         if (view != appearance.colorDefault) {
             if (appearance.colorColorful.isChecked()) mask |= DanmakuConfig.COLOR_MODE_COLORFUL;
             if (appearance.colorGradient.isChecked()) mask |= DanmakuConfig.COLOR_MODE_GRADIENT;
-            if (appearance.colorBoxed.isChecked()) mask |= DanmakuConfig.COLOR_MODE_BOXED;
+            if (appearance.colorBoxed.isChecked()) mask |= COLOR_MODE_BOXED;
         }
         updateColorChips(mask);
         DanmakuSetting.putColorMode(mask);

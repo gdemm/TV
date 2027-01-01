@@ -117,7 +117,6 @@ public final class IQIYIFetcher implements Fetcher {
             return fetchSegment(segmentNumber, new CancellationSignal());
         }
 
-        @Override
         public List<Danmaku> fetchSegment(int segmentNumber, CancellationSignal signal) throws IOException {
             String dir1 = tvid.substring(tvid.length() - 4, tvid.length() - 2);
             String dir2 = tvid.substring(tvid.length() - 2);

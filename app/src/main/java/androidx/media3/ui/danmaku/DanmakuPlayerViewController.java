@@ -101,6 +101,17 @@ public final class DanmakuPlayerViewController implements AutoCloseable {
         this.fetchers = fetchers == null ? List.of() : List.copyOf(fetchers);
     }
 
+    private boolean transcriptRequested;
+
+    /** Transcript danmaku source toggle from upstream 6.0; stored only. */
+    public void setTranscriptRequested(boolean requested) {
+        transcriptRequested = requested;
+    }
+
+    public boolean isTranscriptRequested() {
+        return transcriptRequested;
+    }
+
     public void bind(@Nullable PlayerView view) {
         if (playerView == view) return;
         detachOverlay();

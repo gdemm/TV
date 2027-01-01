@@ -210,6 +210,21 @@ public final class DecoderManager {
         return error != null && getPreferredDecoderName(trackType) != null;
     }
 
+    private volatile boolean mpeg2DeinterlacingEnabled;
+
+    /** Public renderers cannot deinterlace MPEG-2; preference is stored only. */
+    public boolean supportsMpeg2Deinterlacing() {
+        return false;
+    }
+
+    public boolean isMpeg2DeinterlacingEnabled() {
+        return mpeg2DeinterlacingEnabled;
+    }
+
+    public void setMpeg2DeinterlacingEnabled(boolean enabled) {
+        mpeg2DeinterlacingEnabled = enabled;
+    }
+
     public boolean canRetryWithDecoderMode(
             @Nullable androidx.media3.common.PlaybackException error,
             @C.TrackType int trackType, DecoderMode mode) {

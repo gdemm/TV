@@ -93,7 +93,6 @@ public final class QQFetcher implements Fetcher {
             return fetchSegment(segmentNumber, new CancellationSignal());
         }
 
-        @Override
         public List<Danmaku> fetchSegment(int segmentNumber, CancellationSignal signal) throws IOException {
             long startMs = (long) (segmentNumber - 1) * 60_000L;
             String segmentUrl = String.format(Locale.US, SEGMENT_URL, vid, startMs, startMs + 60_000L);

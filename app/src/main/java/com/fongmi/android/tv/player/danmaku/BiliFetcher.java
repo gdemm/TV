@@ -60,7 +60,6 @@ public final class BiliFetcher implements Fetcher {
 
     private record BiliSession(String cid, OkHttpClient client) implements Session {
 
-        @Override
         public boolean loadsEntireTimeline() {
             return true;
         }
@@ -75,7 +74,6 @@ public final class BiliFetcher implements Fetcher {
             return fetchSegment(segmentNumber, new CancellationSignal());
         }
 
-        @Override
         public List<Danmaku> fetchSegment(int segmentNumber, CancellationSignal signal) throws IOException {
             byte[] data = FetcherUtil.fetchBytes(client, String.format(Locale.US, COMMENT_URL, cid), HEADERS, signal);
             return BiliParser.INSTANCE.parse(new ByteArrayInputStream(data));

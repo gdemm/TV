@@ -148,7 +148,13 @@ public final class FileChooser {
         String suffix = extension.substring(1);
         String fontType = FONT_TYPES.get(suffix);
         if (fontType != null) return fontType;
-        String subtitleType = MimeTypes.getSubtitleMimeTypeFromExtension(extension);
+        String subtitleType = switch (suffix) {
+            case "srt" -> MimeTypes.APPLICATION_SUBRIP;
+            case "ass", "ssa" -> MimeTypes.TEXT_SSA;
+            case "vtt" -> MimeTypes.TEXT_VTT;
+            case "ttml", "dfxp", "xml" -> MimeTypes.APPLICATION_TTML;
+            default -> null;
+        };
         return subtitleType != null ? subtitleType : MimeTypeMap.getSingleton().getMimeTypeFromExtension(suffix);
     }
 

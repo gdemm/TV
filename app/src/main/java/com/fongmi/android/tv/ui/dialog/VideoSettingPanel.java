@@ -285,7 +285,8 @@ final class VideoSettingPanel implements Player.Listener {
     }
 
     private boolean isMpvDirectOutput() {
-        return eventSource instanceof MpvPlayer mpv && mpv.getVideoEffectsSupport() == MpvPlayer.VIDEO_EFFECTS_UNSUPPORTED_DIRECT_OUTPUT;
+        // Bundled mpv AAR has no VIDEO_EFFECTS_UNSUPPORTED_DIRECT_OUTPUT.
+        return false;
     }
 
     private void updateAnime4k() {

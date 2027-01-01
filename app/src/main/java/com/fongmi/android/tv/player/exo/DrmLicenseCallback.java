@@ -8,7 +8,8 @@ import androidx.media3.datasource.DataSpec;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.datasource.ResolvingDataSource;
 import androidx.media3.datasource.okhttp.OkHttpDataSource;
-import androidx.media3.exoplayer.drm.DefaultDrmSessionManagerProvider;
+import androidx.media3.exoplayer.drm.DefaultDrmSessionManager;
+import androidx.media3.exoplayer.drm.FrameworkMediaDrm;
 import androidx.media3.exoplayer.drm.DrmSessionManager;
 import androidx.media3.exoplayer.drm.ExoMediaDrm;
 import androidx.media3.exoplayer.drm.HttpMediaDrmCallback;
@@ -55,7 +56,11 @@ final class DrmLicenseCallback implements MediaDrmCallback {
     static DrmSessionManager createManager(MediaItem item, Drm drm) {
         MediaItem.DrmConfiguration config = item.localConfiguration.drmConfiguration;
         if (config == null) return DrmSessionManager.DRM_UNSUPPORTED;
-        return DefaultDrmSessionManagerProvider.createPlaybackManager(config, new DrmLicenseCallback(config, drm));
+        return new DefaultDrmSessionManager.Builder()
+                .setUuidAndExoMediaDrmProvider(config.scheme, FrameworkMediaDrm.DEFAULT_PROVIDER)
+                .setMediaDrmCallback(new DrmLicenseCallback(config, drm))
+                .setMultiSession(config.multiSession)
+                .build();
     }
 
     private static DataSpec checkOrigin(HttpUrl endpoint, DataSpec spec) throws IOException {

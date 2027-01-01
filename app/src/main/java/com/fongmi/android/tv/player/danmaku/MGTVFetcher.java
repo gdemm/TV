@@ -178,7 +178,6 @@ public final class MGTVFetcher implements Fetcher {
             return fetchSegment(segmentNumber, new CancellationSignal());
         }
 
-        @Override
         public List<Danmaku> fetchSegment(int segmentNumber, CancellationSignal signal) throws IOException {
             List<String> segmentUrls = new ArrayList<>(segmentBaseUrls.size());
             for (String segmentBaseUrl : segmentBaseUrls) segmentUrls.add(segmentBaseUrl + "/" + (segmentNumber - 1) + ".json");

@@ -217,7 +217,6 @@ public final class YoukuFetcher implements Fetcher {
             return fetchSegment(segmentNumber, new CancellationSignal());
         }
 
-        @Override
         public List<Danmaku> fetchSegment(int segmentNumber, CancellationSignal signal) throws IOException {
             String token;
             try {
