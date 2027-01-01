@@ -120,15 +120,15 @@ jobs:
             ${{ env.APK }}
             apk.sha256
 
-      - name: Publish release v6.0.3
+      - name: Publish release v6.0.4
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cp "$APK" mobile-arm64_v8a.apk
-          NOTES=$(printf '# 手機版 6.0.3\n- 图标换 F 小蜜蜂（浅蓝底黄蜂身，与原版拉开区别）\n- 方案A去AI味UI：浅底白卡、深绿点缀，分类改文字下划线，海报备注压海报底、片名在图下左对齐\n- 底栏带文字，选中浅绿胶囊；设置改分组白卡，无痕模式改开关\n- 壁纸改为浅色罩层下淡淡透出；播放/直播页保持深色\n- 共存版：包名 com.fongmi.android.tv.bf，应用名 FongMi共存版，可与原版共存；直播入口开关单独一行（默认开）\n- 同步上游 6.0.0；私有库功能（mpv 补帧/Anime4K/脚本、SDR 输出、SAMPLE-AES 等）在本构建中降级\n- arm64，R8 压缩，自有签名\n')
-          if gh release view v6.0.3 >/dev/null 2>&1; then
-            gh release upload v6.0.3 mobile-arm64_v8a.apk --clobber
+          NOTES=$(printf '# 手機版 6.0.4\n- 修主题改色不生效：点缀色不再写死深绿，底栏选中、分类下划线、选中项、进度、开关等全部跟随设置里的主题色（默认仍是方案A深绿）\n- 右下浮标（筛选/链接/回顶）改主题色底，不再白底白背景看不清，并跟随主题色\n- 共存版：包名 com.fongmi.android.tv.bf，应用名 FongMi共存版，可与原版共存；直播入口开关单独一行（默认开）\n- 同步上游 6.0.0；私有库功能（mpv 补帧/Anime4K/脚本、SDR 输出、SAMPLE-AES 等）在本构建中降级\n- arm64，R8 压缩，自有签名\n')
+          if gh release view v6.0.4 >/dev/null 2>&1; then
+            gh release upload v6.0.4 mobile-arm64_v8a.apk --clobber
           else
-            gh release create v6.0.3 mobile-arm64_v8a.apk --title "FongMi共存版 6.0.3" --notes "$NOTES"
+            gh release create v6.0.4 mobile-arm64_v8a.apk --title "FongMi共存版 6.0.4" --notes "$NOTES"
           fi
-          gh release view v6.0.3 --json url,assets --jq '.url, (.assets[] | .name + " " + (.size|tostring))'
+          gh release view v6.0.4 --json url,assets --jq '.url, (.assets[] | .name + " " + (.size|tostring))'

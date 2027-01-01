@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.appcompat.widget.LinearLayoutCompat xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     style="@style/SettingsRow"
     android:gravity="center_vertical"
     android:minHeight="48dp">
@@ -31,7 +32,7 @@
             android:id="@+id/status"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:tint="@color/a_green"
+            app:tint="?attr/colorPrimary"
             android:visibility="gone" />
 
         <com.google.android.material.progressindicator.CircularProgressIndicator

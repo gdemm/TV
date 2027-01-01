@@ -51,7 +51,7 @@
         android:layout_alignStart="@+id/image"
         android:layout_alignEnd="@+id/image"
         android:background="@color/a_line"
-        app:indicatorColor="@color/a_green"
+        app:indicatorColor="?attr/colorPrimary"
         app:trackColor="@color/transparent"
         app:trackStopIndicatorSize="0dp" />
 

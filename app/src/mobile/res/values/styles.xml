@@ -297,7 +297,7 @@
     </style>
 
     <style name="SettingsRowProgress" parent="BaseSettingsRowProgress">
-        <item name="indicatorColor">@color/a_green</item>
+        <item name="indicatorColor">?attr/colorPrimary</item>
     </style>
 
     <style name="SettingsRow.Column" parent="SettingsRow">
