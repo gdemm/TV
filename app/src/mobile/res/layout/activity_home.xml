@@ -10,11 +10,13 @@
         android:layout_width="88dp"
         android:layout_height="match_parent"
         android:layout_alignParentStart="true"
-        android:background="@color/transparent"
+        android:background="@color/a_card"
         android:saveEnabled="false"
         android:visibility="gone"
         app:elevation="0dp"
+        app:itemActiveIndicatorColor="@color/a_green_soft"
         app:itemIconTint="@color/selector_navigation_icon"
+        app:itemTextColor="@color/selector_navigation_text"
         app:labelVisibilityMode="unlabeled"
         app:menu="@menu/menu_nav"
         app:menuGravity="center" />
@@ -28,13 +30,15 @@
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/navigation"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="64dp"
         android:layout_alignParentBottom="true"
-        android:background="@color/transparent"
+        android:background="@drawable/shape_bottom_nav"
         android:saveEnabled="false"
         app:elevation="0dp"
+        app:itemActiveIndicatorColor="@color/a_green_soft"
         app:itemIconTint="@color/selector_navigation_icon"
-        app:labelVisibilityMode="unlabeled"
+        app:itemTextColor="@color/selector_navigation_text"
+        app:labelVisibilityMode="labeled"
         app:menu="@menu/menu_nav" />
 
 </RelativeLayout>

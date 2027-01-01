@@ -31,14 +31,16 @@
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/remark"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_above="@+id/progress"
-        android:layout_marginEnd="16dp"
-        android:background="@drawable/shape_vod_remark"
+        android:layout_alignStart="@id/image"
+        android:layout_alignEnd="@id/image"
+        android:layout_alignBottom="@id/image"
+        android:background="@drawable/shape_vod_remark_gradient"
+        android:ellipsize="end"
         android:singleLine="true"
-        android:textColor="?attr/colorOnSecondaryContainer"
-        android:textSize="12sp"
+        android:textColor="@color/white"
+        android:textSize="11sp"
         tools:text="1080p" />
 
     <com.google.android.material.progressindicator.LinearProgressIndicator
@@ -48,8 +50,8 @@
         android:layout_below="@+id/image"
         android:layout_alignStart="@+id/image"
         android:layout_alignEnd="@+id/image"
-        android:background="@color/black_20"
-        app:indicatorColor="@color/white"
+        android:background="@color/a_line"
+        app:indicatorColor="@color/a_green"
         app:trackColor="@color/transparent"
         app:trackStopIndicatorSize="0dp" />
 

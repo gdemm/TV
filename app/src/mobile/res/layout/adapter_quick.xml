@@ -12,14 +12,14 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:singleLine="true"
-        android:textColor="@color/white"
+        android:textColor="@color/a_ink"
         android:textSize="14sp"
         tools:text="蜘蛛人" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/site"
         style="@style/QuickResultMetadata"
-        android:textColor="@color/white_90"
+        android:textColor="@color/a_sub"
         android:textSize="12sp"
         tools:text="泥巴"
         tools:visibility="visible" />
@@ -27,7 +27,7 @@
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/remark"
         style="@style/QuickResultMetadata"
-        android:textColor="@color/white_80"
+        android:textColor="@color/a_faint"
         android:textSize="12sp"
         tools:text="1080p" />
 

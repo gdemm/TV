@@ -120,15 +120,15 @@ jobs:
             ${{ env.APK }}
             apk.sha256
 
-      - name: Publish release v6.0.2
+      - name: Publish release v6.0.3
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cp "$APK" mobile-arm64_v8a.apk
-          NOTES=$(printf '# 手机版 6.0.2\n- 修播放黑屏只有声音：公开版 PlayerView 需 surface_view，上游私有版的 surface_type none 在本构建不创建画面 Surface\n- 直播入口行高度改与播放设置行一致\n- 共存版：包名 com.fongmi.android.tv.bf，应用名 FongMi共存版，可与原版共存；直播入口开关单独一行（默认开）\n- 同步上游 6.0.0；私有库功能（mpv 补帧/Anime4K/脚本、SDR 输出、SAMPLE-AES 等）在本构建中降级\n- arm64，R8 压缩，自有签名\n')
-          if gh release view v6.0.2 >/dev/null 2>&1; then
-            gh release upload v6.0.2 mobile-arm64_v8a.apk --clobber
+          NOTES=$(printf '# 手機版 6.0.3\n- 方案A去AI味UI：浅底白卡、深绿点缀，分类改文字下划线，海报备注压海报底、片名在图下左对齐\n- 底栏带文字，选中浅绿胶囊；设置改分组白卡，无痕模式改开关\n- 壁纸改为浅色罩层下淡淡透出；播放/直播页保持深色\n- 共存版：包名 com.fongmi.android.tv.bf，应用名 FongMi共存版，可与原版共存；直播入口开关单独一行（默认开）\n- 同步上游 6.0.0；私有库功能（mpv 补帧/Anime4K/脚本、SDR 输出、SAMPLE-AES 等）在本构建中降级\n- arm64，R8 压缩，自有签名\n')
+          if gh release view v6.0.3 >/dev/null 2>&1; then
+            gh release upload v6.0.3 mobile-arm64_v8a.apk --clobber
           else
-            gh release create v6.0.2 mobile-arm64_v8a.apk --title "FongMi共存版 6.0.2" --notes "$NOTES"
+            gh release create v6.0.3 mobile-arm64_v8a.apk --title "FongMi共存版 6.0.3" --notes "$NOTES"
           fi
-          gh release view v6.0.2 --json url,assets --jq '.url, (.assets[] | .name + " " + (.size|tostring))'
+          gh release view v6.0.3 --json url,assets --jq '.url, (.assets[] | .name + " " + (.size|tostring))'

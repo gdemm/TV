@@ -27,7 +27,8 @@
                 android:layout_height="36dp"
                 android:layout_marginEnd="12dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@drawable/ic_logo" />
+                android:src="@drawable/ic_logo"
+                android:visibility="gone" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/title"
@@ -47,10 +48,11 @@
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="horizontal"
-            android:paddingStart="8dp"
+            android:background="@drawable/shape_tab_bar"
+            android:paddingStart="18dp"
             android:paddingTop="0dp"
-            android:paddingEnd="8dp"
-            android:paddingBottom="12dp"
+            android:paddingEnd="18dp"
+            android:paddingBottom="0dp"
             android:visibility="gone"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
             tools:listitem="@layout/adapter_type"
@@ -75,12 +77,12 @@
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
         android:visibility="gone"
-        app:backgroundTint="?attr/colorSecondaryContainer"
+        app:backgroundTint="@color/a_card"
         app:layout_anchor="@id/pager"
         app:layout_anchorGravity="end|bottom"
         app:layout_behavior="com.fongmi.android.tv.ui.custom.CustomFabBehavior"
         app:srcCompat="@drawable/ic_fab_filter"
-        app:tint="?attr/colorOnSecondaryContainer"
+        app:tint="@color/a_green"
         tools:visibility="visible" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -88,12 +90,12 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
-        app:backgroundTint="?attr/colorSecondaryContainer"
+        app:backgroundTint="@color/a_card"
         app:layout_anchor="@id/pager"
         app:layout_anchorGravity="end|bottom"
         app:layout_behavior="com.fongmi.android.tv.ui.custom.CustomFabBehavior"
         app:srcCompat="@drawable/ic_fab_link"
-        app:tint="?attr/colorOnSecondaryContainer"
+        app:tint="@color/a_green"
         tools:visibility="visible" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -103,12 +105,12 @@
         android:layout_margin="16dp"
         android:tag="top"
         android:visibility="invisible"
-        app:backgroundTint="?attr/colorSecondaryContainer"
+        app:backgroundTint="@color/a_card"
         app:layout_anchor="@id/pager"
         app:layout_anchorGravity="end|bottom"
         app:layout_behavior="com.fongmi.android.tv.ui.custom.CustomFabBehavior"
         app:srcCompat="@drawable/ic_fab_top"
-        app:tint="?attr/colorOnSecondaryContainer"
+        app:tint="@color/a_green"
         tools:visibility="visible" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

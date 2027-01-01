@@ -1,6 +1,18 @@
 <resources>
 
     <style name="Theme.Base" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/a_bg</item>
+        <item name="colorPrimary">@color/a_green</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/a_green_soft</item>
+        <item name="colorOnPrimaryContainer">@color/a_green</item>
+        <item name="colorSecondaryContainer">@color/a_green_soft</item>
+        <item name="colorOnSecondaryContainer">@color/a_green</item>
+        <item name="colorSurface">@color/a_card</item>
+        <item name="colorOnSurface">@color/a_ink</item>
+        <item name="colorOnSurfaceVariant">@color/a_sub</item>
+        <item name="colorSurfaceVariant">#EEEEEA</item>
+        <item name="colorOutline">@color/a_line</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.DialogActions</item>
         <item name="android:statusBarColor">@color/transparent</item>
         <item name="android:navigationBarColor">@color/transparent</item>

@@ -6,13 +6,14 @@
         android:id="@+id/delete"
         android:icon="@drawable/ic_action_delete"
         android:title="@string/menu_delete"
+        app:iconTint="@color/a_ink"
         app:showAsAction="always" />
 
     <item
         android:id="@+id/setting"
         android:icon="@drawable/ic_action_setting"
         android:title="@string/nav_setting"
-        app:iconTint="@color/white"
+        app:iconTint="@color/a_ink"
         app:showAsAction="always" />
 
 </menu>

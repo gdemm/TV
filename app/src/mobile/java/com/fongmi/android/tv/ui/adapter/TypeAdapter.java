@@ -1,5 +1,6 @@
 package com.fongmi.android.tv.ui.adapter;
 
+import android.graphics.Typeface;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
@@ -79,6 +80,8 @@ public class TypeAdapter extends RecyclerView.Adapter<TypeAdapter.ViewHolder> {
         Class item = mItems.get(position);
         holder.binding.text.setText(item.getTypeName());
         holder.binding.text.setSelected(item.isSelected());
+        holder.binding.text.setTypeface(null, item.isSelected() ? Typeface.BOLD : Typeface.NORMAL);
+        holder.binding.text.setBackgroundResource(item.isSelected() ? R.drawable.shape_type_underline : 0);
         holder.binding.text.setOnClickListener(v -> listener.onItemClick(position, item));
     }
 

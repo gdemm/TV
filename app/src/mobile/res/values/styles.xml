@@ -3,7 +3,7 @@
     <style name="PageToolbar">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">?attr/actionBarSize</item>
-        <item name="navigationIconTint">@android:color/white</item>
+        <item name="navigationIconTint">@color/a_ink</item>
     </style>
 
     <style name="PageToolbar.Titled" parent="PageToolbar">
@@ -35,6 +35,7 @@
     </style>
 
     <style name="SettingsColumn">
+        <item name="android:background">@color/a_bg_settings</item>
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>
         <item name="android:maxWidth">720dp</item>
@@ -62,23 +63,27 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginEnd">16dp</item>
-        <item name="android:textColor">@color/white</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/a_ink</item>
+        <item name="android:textSize">15sp</item>
     </style>
 
     <style name="SettingsValue">
-        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
         <item name="android:gravity">end</item>
-        <item name="android:textColor">@color/white</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">@color/a_faint</item>
+        <item name="android:textSize">13sp</item>
     </style>
 
     <style name="SettingsActionIcon">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:background">@drawable/shape_item</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
         <item name="android:padding">7dp</item>
+        <item name="android:tint">@color/a_sub</item>
     </style>
 
     <style name="TranslationServiceText">
@@ -106,7 +111,7 @@
         <item name="android:layout_marginStart">16dp</item>
         <item name="android:layout_marginTop">8dp</item>
         <item name="android:layout_marginEnd">16dp</item>
-        <item name="android:textColor">@color/white</item>
+        <item name="android:textColor">@color/a_ink</item>
         <item name="android:textSize">14sp</item>
     </style>
 
@@ -179,7 +184,7 @@
         <item name="android:background">@drawable/shape_item_round</item>
         <item name="android:ellipsize">marquee</item>
         <item name="android:singleLine">true</item>
-        <item name="android:textColor">@color/white</item>
+        <item name="android:textColor">@color/a_ink</item>
         <item name="android:textSize">14sp</item>
     </style>
 
@@ -195,11 +200,11 @@
     <style name="VodCardTitle">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:background">@drawable/shape_vod_name</item>
         <item name="android:ellipsize">end</item>
-        <item name="android:gravity">center</item>
+        <item name="android:gravity">start</item>
         <item name="android:maxLines">1</item>
-        <item name="android:textColor">@color/white</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:textColor">@color/a_ink</item>
         <item name="autoSizeMaxTextSize">14sp</item>
         <item name="autoSizeMinTextSize">12sp</item>
         <item name="autoSizeStepGranularity">1sp</item>
@@ -233,6 +238,73 @@
         <item name="android:layout_height">match_parent</item>
         <item name="android:orientation">vertical</item>
         <item name="android:fitsSystemWindows">true</item>
+    </style>
+
+
+    <!-- Plan A overrides (mobile only; main/leanback keep theirs) -->
+    <style name="TextAppearance.ToolbarTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">19sp</item>
+        <item name="android:textColor">@color/a_ink</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="VodShape.Grid">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">6dp</item>
+    </style>
+
+    <style name="VodShape.Grid.Large">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">6dp</item>
+    </style>
+
+    <style name="SettingsValue.Url" parent="SettingsValue">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_weight">0</item>
+        <item name="android:gravity">start</item>
+        <item name="android:ellipsize">middle</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="SettingsGroupRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+    </style>
+
+    <style name="SettingsChevron">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">2dp</item>
+        <item name="android:text">›</item>
+        <item name="android:textColor">@color/a_chevron</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+
+    <style name="SettingsDivider">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:layout_marginStart">14dp</item>
+        <item name="android:background">@color/a_line_soft</item>
+    </style>
+
+    <style name="SettingsRowProgress" parent="BaseSettingsRowProgress">
+        <item name="indicatorColor">@color/a_green</item>
+    </style>
+
+    <style name="SettingsRow.Column" parent="SettingsRow">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@null</item>
+        <item name="android:orientation">vertical</item>
     </style>
 
 </resources>

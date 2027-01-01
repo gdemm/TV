@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Plan A (de-AI) palette: light ground, white cards, one deep green -->
+    <color name="a_bg">#FBFBFA</color>
+    <color name="a_bg_settings">#F4F4F1</color>
+    <color name="a_ink">#1D1D1B</color>
+    <color name="a_sub">#7A7A74</color>
+    <color name="a_faint">#9A9A93</color>
+    <color name="a_chevron">#C4C4BD</color>
+    <color name="a_nav_off">#8A8A84</color>
+    <color name="a_line">#E6E6E2</color>
+    <color name="a_line_soft">#F0F0EC</color>
+    <color name="a_card">#FFFFFF</color>
+    <color name="a_green">#14624E</color>
+    <color name="a_green_soft">#D9E9E2</color>
+    <color name="a_scrim">#F2FBFBFA</color>
+</resources>

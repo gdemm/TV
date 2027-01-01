@@ -18,7 +18,7 @@
         android:layout_weight="1"
         android:ellipsize="end"
         android:singleLine="true"
-        android:textColor="@color/white"
+        android:textColor="@color/a_ink"
         android:textSize="16sp" />
 
     <FrameLayout
@@ -31,7 +31,7 @@
             android:id="@+id/status"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:tint="@color/white"
+            android:tint="@color/a_green"
             android:visibility="gone" />
 
         <com.google.android.material.progressindicator.CircularProgressIndicator
