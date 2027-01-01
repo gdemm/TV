@@ -173,7 +173,12 @@
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>
         <item name="resize_mode">fit</item>
-        <item name="surface_type">none</item>
+        <!-- Public media3 PlayerView: surface_type none creates no
+             SurfaceView and never calls setVideoSurfaceView, so video
+             renders nowhere (audio only, black screen). Upstream's
+             private PlayerView manages its own surface; this hybrid
+             build must ask for one explicitly. -->
+        <item name="surface_type">surface_view</item>
         <item name="use_artwork">true</item>
         <item name="use_controller">false</item>
     </style>

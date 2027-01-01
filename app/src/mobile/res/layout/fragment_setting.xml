@@ -129,12 +129,8 @@
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/liveTabRow"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/shape_item"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                style="@style/SettingsRow.MarginTop"
+                android:gravity="center_vertical">
 
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="0dp"
@@ -145,11 +141,17 @@
                     android:textColor="@color/white"
                     android:textSize="16sp" />
 
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/liveTab"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:contentDescription="@string/setting_live_tab" />
+                <!-- Same compact switch container as the playback dialogs:
+                     24dp tall, so this row matches the text-only player
+                     row below instead of the switch's default height. -->
+                <FrameLayout style="@style/PlaybackDialogSwitchContainer.End">
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/liveTab"
+                        style="@style/PlaybackDialogSwitch"
+                        android:contentDescription="@string/setting_live_tab" />
+
+                </FrameLayout>
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
